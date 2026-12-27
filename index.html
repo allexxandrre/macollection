@@ -843,10 +843,10 @@
       const candidates = [];
       const cleanIsbn = (isbn || '').replace(/[^0-9Xx]/g, '');
 
-      // 1. Open Library
+      // 1. Open Library (search.json + direct ISBN cover fallback)
       try {
         const q = cleanIsbn
-          ? `isbn:${encodeURIComponent(cleanIsbn)}`
+          ? `isbn=${encodeURIComponent(cleanIsbn)}`
           : `title=${encodeURIComponent(title || '')}${creator ? `&author=${encodeURIComponent(creator)}` : ''}`;
         const res = await fetch(`https://openlibrary.org/search.json?${q}&limit=4`);
         if (res.ok) {
@@ -869,8 +869,8 @@
         }
       } catch (_) {}
 
-      // 2. Google Books fallback
-      if (!candidates.length) {
+      // 2. Google Books fallback (very reliable for French ISBN barcodes)
+      if (!candidates.length || (cleanIsbn && !candidates[0].title)) {
         try {
           const q = cleanIsbn
             ? `isbn:${encodeURIComponent(cleanIsbn)}`
@@ -881,16 +881,14 @@
             for (const item of (data.items || [])) {
               const info = item.volumeInfo || {};
               const thumb = (info.imageLinks?.thumbnail || info.imageLinks?.smallThumbnail || '').replace(/^http:/, 'https:');
-              if (thumb) {
-                candidates.push({
-                  source: 'googlebooks',
-                  externalId: item.id || '',
-                  title: info.title || title,
-                  author: Array.isArray(info.authors) ? info.authors[0] : '',
-                  year: (info.publishedDate || '').slice(0, 4),
-                  coverUrl: thumb
-                });
-              }
+              candidates.push({
+                source: 'googlebooks',
+                externalId: item.id || '',
+                title: info.title || title,
+                author: Array.isArray(info.authors) ? info.authors[0] : '',
+                year: (info.publishedDate || '').slice(0, 4),
+                coverUrl: thumb || (cleanIsbn ? `https://covers.openlibrary.org/b/isbn/${cleanIsbn}-L.jpg` : '')
+              });
             }
           }
         } catch (_) {}
@@ -1045,12 +1043,12 @@
       updateCoverPreview();
     }
 
-    async function lookupCoverForForm(isAutoDebounce = false) {
+    async function lookupCoverForForm(isAutoDebounce = false, forceOverride = false) {
       const cat = document.getElementById('item-category').value;
       const title = document.getElementById('item-title').value.trim();
       const creator = document.getElementById('item-creator').value.trim();
       const isbn = document.getElementById('item-isbn').value.trim();
-      const force = document.getElementById('lookup-force').checked;
+      const force = forceOverride || document.getElementById('lookup-force').checked;
       const statusEl = document.getElementById('lookup-status-text');
       const box = document.getElementById('cover-candidates-box');
       const grid = document.getElementById('cover-candidates-grid');
@@ -1085,7 +1083,7 @@
       }
 
       const first = result.candidates[0];
-      if (!document.getElementById('item-image').value.trim() || force || !isAutoDebounce) {
+      if (first.coverUrl && (!document.getElementById('item-image').value.trim() || force || !isAutoDebounce)) {
         document.getElementById('item-image').value = first.coverUrl;
         document.getElementById('item-external-id').value = first.externalId || '';
         document.getElementById('item-last-synced').value = new Date().toISOString();
@@ -1100,13 +1098,13 @@
       if (yearInput && !yearInput.value.trim() && first.year) yearInput.value = first.year;
 
       badge.textContent = `${first.source}${result.fromCache ? ' • cache' : ''}`;
-      grid.innerHTML = result.candidates.map((c, idx) => `
+      grid.innerHTML = result.candidates.filter(c => c.coverUrl).map((c, idx) => `
         <button type="button" onclick="selectCoverCandidate('${escapeHtml(c.coverUrl)}', '${escapeHtml(c.externalId || '')}')" class="group relative aspect-[3/4] rounded-lg overflow-hidden border-2 ${idx === 0 ? 'border-brand-500' : 'border-transparent hover:border-brand-400'} bg-slate-200 dark:bg-slate-700">
           <img src="${escapeHtml(c.coverUrl)}" alt="${escapeHtml(c.title || '')}" class="w-full h-full object-cover" onerror="this.parentElement.remove()" />
         </button>
       `).join('');
       box.classList.remove('hidden');
-      statusEl.textContent = `${result.candidates.length} visuel(s) trouvé(s)${result.fromCache ? ' (depuis le cache)' : ''}.`;
+      statusEl.textContent = `${result.candidates.length} résultat(s) trouvé(s)${result.fromCache ? ' (depuis le cache)' : ''}.`;
     }
 
     function selectCoverCandidate(url, externalId) {
@@ -1177,7 +1175,7 @@
           try {
             const barcodes = await detector.detect(video);
             if (barcodes.length > 0) {
-              const code = barcodes[0].rawValue;
+              const code = String(barcodes[0].rawValue || '').trim();
               document.getElementById('item-isbn').value = code;
               // Si c'est un code ISBN de livre (978 / 979), bascule automatiquement sur Livre
               if (/^97[89]/.test(code)) {
@@ -1186,7 +1184,8 @@
               }
               closeBarcodeScanner();
               showToast(`Code scanné : ${code}`);
-              lookupCoverForForm(false);
+              // Force une recherche fraîche (ignore le cache)
+              lookupCoverForForm(false, true);
             }
           } catch (_) {}
         }, 350);
