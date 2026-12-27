@@ -427,32 +427,32 @@
 
           <!-- Statut -->
           <div>
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Statut</label>
-            <select id="item-status" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40">
-              <option value="Possédé">Possédé</option>
-              <option value="En cours">En cours</option>
-              <option value="Terminé">Terminé</option>
-              <option value="Prêté">Prêté</option>
-              <option value="À vendre">À vendre</option>
-              <option value="Liste d'envies">Liste d'envies</option>
-            </select>
-          </div>
-
-          <!-- État -->
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">État</label>
-            <select id="item-condition" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40">
-              <option value="Neuf">Neuf</option>
-              <option value="Très bon">Très bon</option>
-              <option value="Bon">Bon</option>
-              <option value="Correct">Correct</option>
-            </select>
-          </div>
-
-          <!-- Prix / Valeur estimée -->
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Valeur estimée / Prix (€)</label>
-            <input type="number" id="item-price" step="0.01" min="0" placeholder="Ex: 49.99" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+          <!-- Prix / Valeur estimée + Prix d'achat (compact) -->
+          <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Prix d'achat (€)</label>
+              <input type="number" id="item-purchase-price" step="0.01" min="0" oninput="updateProfitHint()" placeholder="Ex: 29.99" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Valeur estimée (€)</label>
+                <span id="item-profit-hint" class="text-[11px] font-semibold hidden"></span>
+              </div>
+              <input type="number" id="item-price" step="0.01" min="0" oninput="updateProfitHint()" placeholder="Ex: 49.99" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+            </div>
+            <!-- Quick Valuation Links (Option A - compact pills) -->
+            <div class="sm:col-span-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span class="text-slate-400 mr-1">Vérifier la cote :</span>
+              <button type="button" onclick="openValuationLink('ebay')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-900/30 dark:hover:text-brand-400 text-slate-600 dark:text-slate-300 font-medium transition">
+                <i data-lucide="external-link" class="w-3 h-3"></i> eBay vendus
+              </button>
+              <button type="button" onclick="openValuationLink('pricecharting')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 hover:text-emerald-600 dark:hover:bg-emerald-900/30 dark:hover:text-emerald-400 text-slate-600 dark:text-slate-300 font-medium transition">
+                <i data-lucide="trending-up" class="w-3 h-3"></i> PriceCharting
+              </button>
+              <button type="button" onclick="openValuationLink('leboncoin')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-orange-50 hover:text-orange-600 dark:hover:bg-orange-900/30 dark:hover:text-orange-400 text-slate-600 dark:text-slate-300 font-medium transition">
+                <i data-lucide="search" class="w-3 h-3"></i> Leboncoin
+              </button>
+            </div>
           </div>
 
           <!-- Note -->
@@ -1536,6 +1536,9 @@
     function renderDashboard() {
       const ownedItems = items.filter(i => i.status !== "Liste d'envies");
       const totalValue = ownedItems.reduce((sum, i) => sum + (Number(i.price) || 0), 0);
+      const totalPurchase = ownedItems.reduce((sum, i) => sum + (Number(i.purchasePrice) || 0), 0);
+      const hasPurchase = totalPurchase > 0;
+      const diff = totalValue - totalPurchase;
       const completedCount = ownedItems.filter(i => i.status === 'Terminé').length;
       const inProgressItems = ownedItems.filter(i => i.status === 'En cours');
       const wishCount = items.filter(i => i.status === "Liste d'envies").length;
@@ -1554,6 +1557,7 @@
           <div>
             <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Valeur estimée</p>
             <p class="text-3xl font-bold mt-1">${formatEuro(totalValue)}</p>
+            ${hasPurchase ? `<p class="text-[11px] font-medium mt-1 ${diff >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">Achat : ${formatEuro(totalPurchase)} (${diff >= 0 ? '+' : ''}${formatEuro(diff)})</p>` : ''}
           </div>
           <div class="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
             <i data-lucide="wallet" class="w-6 h-6"></i>
@@ -1803,6 +1807,41 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    function updateProfitHint() {
+      const hint = document.getElementById('item-profit-hint');
+      if (!hint) return;
+      const purchase = parseFloat(document.getElementById('item-purchase-price')?.value);
+      const estimated = parseFloat(document.getElementById('item-price')?.value);
+      if (isNaN(purchase) || isNaN(estimated) || purchase <= 0) {
+        hint.classList.add('hidden');
+        return;
+      }
+      const diff = estimated - purchase;
+      const pct = Math.round((diff / purchase) * 100);
+      hint.textContent = `${diff >= 0 ? '+' : ''}${formatEuro(diff)} (${diff >= 0 ? '+' : ''}${pct}%)`;
+      hint.className = `text-[11px] font-semibold ${diff >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+    }
+
+    function openValuationLink(site) {
+      const isbn = (document.getElementById('item-isbn')?.value || '').trim();
+      const title = (document.getElementById('item-title')?.value || '').trim();
+      const query = isbn || title;
+      if (!query) {
+        showToast('Saisissez un titre ou un ISBN pour rechercher la cote.');
+        return;
+      }
+      const encoded = encodeURIComponent(query);
+      let url = '';
+      if (site === 'ebay') {
+        url = `https://www.ebay.fr/sch/i.html?_nkw=${encoded}&LH_Sold=1&LH_Complete=1`;
+      } else if (site === 'pricecharting') {
+        url = `https://www.pricecharting.com/search-products?q=${encoded}&type=prices`;
+      } else if (site === 'leboncoin') {
+        url = `https://www.leboncoin.fr/recherche?text=${encoded}`;
+      }
+      if (url) window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
     function openItemModal(id = null, forceWishlist = false) {
       const form = document.getElementById('item-form');
       form.reset();
@@ -1820,6 +1859,7 @@
         document.getElementById('item-year').value = item.year || '';
         document.getElementById('item-status').value = item.status || 'Possédé';
         document.getElementById('item-condition').value = item.condition || 'Très bon';
+        document.getElementById('item-purchase-price').value = item.purchasePrice ?? '';
         document.getElementById('item-price').value = item.price ?? '';
         document.getElementById('item-rating').value = item.rating || 0;
         document.getElementById('item-location').value = item.location || '';
@@ -1836,6 +1876,7 @@
       document.getElementById('lookup-status-text').textContent = 'Saisie automatique (anti-rebond) active pour les livres et jeux vidéo.';
       updateLookupButtonLabel();
       updateCoverPreview();
+      updateProfitHint();
 
       const modal = document.getElementById('item-modal');
       modal.classList.remove('hidden');
@@ -1860,6 +1901,7 @@
         year: document.getElementById('item-year').value ? Number(document.getElementById('item-year').value) : '',
         status: document.getElementById('item-status').value,
         condition: document.getElementById('item-condition').value,
+        purchasePrice: document.getElementById('item-purchase-price').value ? Number(document.getElementById('item-purchase-price').value) : 0,
         price: document.getElementById('item-price').value ? Number(document.getElementById('item-price').value) : 0,
         rating: Number(document.getElementById('item-rating').value) || 0,
         location: document.getElementById('item-location').value.trim(),
