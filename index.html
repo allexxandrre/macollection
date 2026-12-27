@@ -75,6 +75,7 @@
     .line-clamp-2 {
       display: -webkit-box;
       -webkit-line-clamp: 2;
+      line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
@@ -381,7 +382,7 @@
     <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl fade-in">
       <div class="sticky top-0 z-10 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 py-4 flex items-center justify-between">
         <h3 id="modal-title" class="text-lg font-bold">Ajouter un article</h3>
-        <button onclick="closeItemModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <button type="button" onclick="closeItemModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -468,22 +469,37 @@
           </div>
 
           <!-- Emplacement -->
-          <div>
+          <div class="sm:col-span-2">
             <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Emplacement</label>
             <input type="text" id="item-location" placeholder="Ex: Étagère A, Vitrine salon..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
           </div>
 
-          <!-- URL Image -->
-          <div>
+          <!-- URL Image + Live Preview + Camera -->
+          <div class="sm:col-span-2">
             <div class="flex items-center justify-between gap-2 mb-1.5">
-              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">URL d'image de couverture (optionnel)</label>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Image de couverture / Photo (optionnel)</label>
               <button type="button" id="btn-lookup-cover" onclick="lookupCoverForForm(false)" class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline">
                 <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                 <span id="lookup-cover-label">Rechercher couverture</span>
               </button>
             </div>
+            <!-- Live Cover Preview -->
+            <div class="flex items-center gap-3 mb-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <div id="cover-preview-frame" class="w-16 h-20 rounded-lg overflow-hidden bg-slate-200 dark:bg-slate-700 flex items-center justify-center shrink-0">
+                <i data-lucide="image" class="w-6 h-6 text-slate-400"></i>
+              </div>
+              <div class="min-w-0 flex-1 text-xs">
+                <p id="cover-preview-label" class="font-semibold text-slate-700 dark:text-slate-200">Aucun visuel</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Collez une URL, prenez une photo ou lancez une recherche.</p>
+                <button type="button" id="btn-clear-cover" onclick="clearCoverPreview()" class="hidden mt-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline">Retirer l'image</button>
+              </div>
+            </div>
             <div class="flex items-center gap-2">
               <input type="url" id="item-image" oninput="updateCoverPreview()" placeholder="https://..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+              <label class="inline-flex items-center justify-center p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer shrink-0 transition" title="Prendre une photo ou choisir une image">
+                <i data-lucide="camera" class="w-4 h-4"></i>
+                <input type="file" id="item-photo-input" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoUpload(event)" />
+              </label>
               <label class="inline-flex items-center gap-1.5 px-2.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-300 cursor-pointer shrink-0" title="Ignorer le cache et forcer une nouvelle recherche">
                 <input type="checkbox" id="lookup-force" class="rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
                 <span>Forcer</span>
@@ -492,13 +508,19 @@
             <p id="lookup-status-text" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Saisie automatique (anti-rebond) active pour les livres et jeux vidéo.</p>
           </div>
 
-          <!-- ISBN / SKU / External ID -->
-          <div>
+          <!-- ISBN / SKU / External ID + Scanner -->
+          <div class="sm:col-span-2">
             <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">ISBN / Code-barres / Réf. externe</label>
-            <input type="text" id="item-isbn" placeholder="Ex: 978-2266320481 ou ID IGDB/RAWG" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+            <div class="flex items-center gap-2">
+              <input type="text" id="item-isbn" placeholder="Ex: 978-2266320481 ou ID IGDB/RAWG" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+              <button type="button" onclick="openBarcodeScanner()" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-brand-50 dark:bg-brand-900/30 hover:bg-brand-100 dark:hover:bg-brand-900/50 text-brand-600 dark:text-brand-400 text-xs font-semibold shrink-0 transition" title="Scanner un code-barres / ISBN avec la caméra">
+                <i data-lucide="scan-barcode" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Scanner</span>
+              </button>
+            </div>
           </div>
 
-          <!-- Candidate thumbnails & live preview -->
+          <!-- Candidate thumbnails -->
           <div id="cover-candidates-box" class="sm:col-span-2 hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3">
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Visuels trouvés (cliquez pour choisir)</span>
@@ -537,7 +559,7 @@
           <i data-lucide="sliders-horizontal" class="w-5 h-5 text-brand-500"></i>
           <h3 class="text-lg font-bold">Paramètres API, Cache & Sync</h3>
         </div>
-        <button onclick="closeSettingsModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <button type="button" onclick="closeSettingsModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -587,7 +609,7 @@
           <i data-lucide="sparkles" class="w-5 h-5 text-amber-500"></i>
           <h3 class="text-lg font-bold">Mise à jour par lot des jaquettes</h3>
         </div>
-        <button onclick="closeBatchModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <button type="button" onclick="closeBatchModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -640,6 +662,28 @@
     </div>
   </div>
 
+  <!-- MODAL: BARCODE / ISBN SCANNER -->
+  <div id="scanner-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/80 modal-backdrop">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md overflow-hidden shadow-2xl fade-in">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="scan-barcode" class="w-5 h-5 text-brand-500"></i>
+          <h3 class="font-bold text-base">Scanner un code-barres / ISBN</h3>
+        </div>
+        <button type="button" onclick="closeBarcodeScanner()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="relative aspect-video bg-black rounded-xl overflow-hidden flex items-center justify-center">
+          <video id="scanner-video" class="w-full h-full object-cover" playsinline muted></video>
+          <div class="pointer-events-none absolute inset-x-8 top-1/2 -translate-y-1/2 h-0.5 bg-rose-500/80 shadow-[0_0_8px_rgba(244,63,94,0.8)]"></div>
+        </div>
+        <p id="scanner-status" class="text-xs text-center text-slate-500 dark:text-slate-400">Pointez la caméra vers le code-barres du livre ou du jeu.</p>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST NOTIFICATION -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xl text-sm font-medium fade-in">
     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
@@ -663,84 +707,7 @@
       cacheTtlDays: 30
     };
 
-    const DEFAULT_ITEMS = [
-      {
-        id: 'demo-1',
-        title: 'Dune',
-        category: 'Livre',
-        sub: 'Roman SF',
-        creator: 'Frank Herbert',
-        year: 1965,
-        status: 'Terminé',
-        condition: 'Très bon',
-        price: 12.90,
-        rating: 5,
-        location: 'Étagère A',
-        image: '',
-        isbn: '978-2266320481',
-        externalId: '',
-        lastSyncedAt: '',
-        notes: 'Édition collector Pocket.',
-        addedAt: Date.now() - 10000000
-      },
-      {
-        id: 'demo-2',
-        title: 'Elden Ring',
-        category: 'Jeu vidéo',
-        sub: 'PS5',
-        creator: 'FromSoftware',
-        year: 2022,
-        status: 'En cours',
-        condition: 'Neuf',
-        price: 59.99,
-        rating: 5,
-        location: 'Meuble TV',
-        image: '',
-        isbn: '',
-        externalId: '',
-        lastSyncedAt: '',
-        notes: 'Édition boîtier standard.',
-        addedAt: Date.now() - 5000000
-      },
-      {
-        id: 'demo-3',
-        title: 'Figurine Link (Tears of the Kingdom)',
-        category: 'Objet de collection',
-        sub: 'Figurine',
-        creator: 'Nintendo',
-        year: 2023,
-        status: 'Possédé',
-        condition: 'Neuf',
-        price: 39.99,
-        rating: 4,
-        location: 'Vitrine salon',
-        image: '',
-        isbn: '',
-        externalId: '',
-        lastSyncedAt: '',
-        notes: 'En boîte d’origine.',
-        addedAt: Date.now() - 2000000
-      },
-      {
-        id: 'demo-4',
-        title: 'The Legend of Zelda: Tears of the Kingdom',
-        category: 'Jeu vidéo',
-        sub: 'Switch',
-        creator: 'Nintendo',
-        year: 2023,
-        status: "Liste d'envies",
-        condition: 'Neuf',
-        price: 54.99,
-        rating: 0,
-        location: '',
-        image: '',
-        isbn: '',
-        externalId: '',
-        lastSyncedAt: '',
-        notes: 'À acheter en promotion.',
-        addedAt: Date.now() - 500000
-      }
-    ];
+    const DEFAULT_ITEMS = [];
 
     let items = [];
     let currentView = 'dashboard';
@@ -754,6 +721,8 @@
     let pbEventSource = null;
     let lookupDebounceTimer = null;
     let batchState = { running: false, paused: false, cancelled: false };
+    let scannerStream = null;
+    let scannerTimer = null;
 
     function loadSettingsAndCache() {
       try {
@@ -947,7 +916,7 @@
             });
           }
         }
-        return candidates;
+        return { candidates };
       }
 
       if (pbUrl) {
@@ -965,7 +934,7 @@
             });
           }
         }
-        return candidates;
+        return { candidates };
       }
 
       return { needsConfig: true, candidates: [] };
@@ -1038,8 +1007,40 @@
       }
     }
 
+    // Live Cover Preview Helpers
+    window.handleCoverPreviewError = function handleCoverPreviewError(imgEl) {
+      if (!imgEl || !imgEl.parentElement) return;
+      imgEl.parentElement.innerHTML = '<i data-lucide="image-off" class="w-6 h-6 text-rose-400"></i>';
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    };
+
     function updateCoverPreview() {
-      // Hook for live URL editing
+      const url = (document.getElementById('item-image')?.value || '').trim();
+      const frame = document.getElementById('cover-preview-frame');
+      const label = document.getElementById('cover-preview-label');
+      const clearBtn = document.getElementById('btn-clear-cover');
+      if (!frame || !label || !clearBtn) return;
+
+      if (url) {
+        frame.innerHTML = `<img src="${escapeHtml(url)}" alt="Aperçu" class="w-full h-full object-cover" onerror="window.handleCoverPreviewError(this)" />`;
+        label.textContent = url.startsWith('data:') ? 'Photo prête (locale)' : 'Aperçu chargé';
+        clearBtn.classList.remove('hidden');
+      } else {
+        frame.innerHTML = '<i data-lucide="image" class="w-6 h-6 text-slate-400"></i>';
+        label.textContent = 'Aucun visuel';
+        clearBtn.classList.add('hidden');
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+    }
+
+    function clearCoverPreview() {
+      document.getElementById('item-image').value = '';
+      document.getElementById('item-external-id').value = '';
+      updateCoverPreview();
     }
 
     async function lookupCoverForForm(isAutoDebounce = false) {
@@ -1086,6 +1087,7 @@
         document.getElementById('item-image').value = first.coverUrl;
         document.getElementById('item-external-id').value = first.externalId || '';
         document.getElementById('item-last-synced').value = new Date().toISOString();
+        updateCoverPreview();
       }
 
       badge.textContent = `${first.source}${result.fromCache ? ' • cache' : ''}`;
@@ -1102,7 +1104,92 @@
       document.getElementById('item-image').value = url;
       document.getElementById('item-external-id').value = externalId;
       document.getElementById('item-last-synced').value = new Date().toISOString();
+      updateCoverPreview();
       showToast('Visuel sélectionné !');
+    }
+
+    // =========================================================================
+    // CAMERA PHOTO UPLOAD & BARCODE SCANNER
+    // =========================================================================
+    function handlePhotoUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 600;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width > height) { height = Math.round(height * (maxDim / width)); width = maxDim; }
+            else { width = Math.round(width * (maxDim / height)); height = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          document.getElementById('item-image').value = dataUrl;
+          updateCoverPreview();
+          document.getElementById('lookup-status-text').textContent = 'Photo ajoutée depuis l’appareil (compressée localement).';
+          showToast('Photo ajoutée !');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    async function openBarcodeScanner() {
+      const modal = document.getElementById('scanner-modal');
+      const statusEl = document.getElementById('scanner-status');
+      const video = document.getElementById('scanner-video');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+
+      if (!('BarcodeDetector' in window)) {
+        statusEl.textContent = 'Scanner natif non supporté sur ce navigateur (utilisez Chrome Android).';
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        statusEl.textContent = 'Accès caméra indisponible (HTTPS requis).';
+        return;
+      }
+
+      try {
+        scannerStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        video.srcObject = scannerStream;
+        await video.play();
+        const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
+        statusEl.textContent = 'Recherche d’un code-barres en cours...';
+
+        scannerTimer = setInterval(async () => {
+          try {
+            const barcodes = await detector.detect(video);
+            if (barcodes.length > 0) {
+              const code = barcodes[0].rawValue;
+              document.getElementById('item-isbn').value = code;
+              closeBarcodeScanner();
+              showToast(`Code scanné : ${code}`);
+              lookupCoverForForm(false);
+            }
+          } catch (_) {}
+        }, 350);
+      } catch (err) {
+        statusEl.textContent = 'Impossible d’accéder à la caméra. Vérifiez les permissions.';
+      }
+    }
+
+    function closeBarcodeScanner() {
+      if (scannerTimer) { clearInterval(scannerTimer); scannerTimer = null; }
+      if (scannerStream) {
+        scannerStream.getTracks().forEach(t => t.stop());
+        scannerStream = null;
+      }
+      const modal = document.getElementById('scanner-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
     }
 
     // Settings Modal
@@ -1115,7 +1202,7 @@
       const m = document.getElementById('settings-modal');
       m.classList.remove('hidden');
       m.classList.add('flex');
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
     function closeSettingsModal() {
@@ -1159,7 +1246,7 @@
       const m = document.getElementById('batch-modal');
       m.classList.remove('hidden');
       m.classList.add('flex');
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
     function closeBatchModal() {
@@ -1247,7 +1334,6 @@
       loadSettingsAndCache();
       initSyncChannels();
 
-      // Debounced auto-lookup listeners in modal
       ['item-title', 'item-creator', 'item-isbn'].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
@@ -1265,7 +1351,6 @@
       const catSelect = document.getElementById('item-category');
       if (catSelect) catSelect.addEventListener('change', updateLookupButtonLabel);
 
-      // Load theme
       const savedTheme = localStorage.getItem(THEME_KEY);
       if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
         document.documentElement.classList.add('dark');
@@ -1273,7 +1358,6 @@
         document.documentElement.classList.remove('dark');
       }
 
-      // Load items
       try {
         const stored = localStorage.getItem(STORAGE_KEY);
         if (stored) {
@@ -1288,7 +1372,7 @@
 
       updateNavBadges();
       switchView('dashboard');
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
     function persistItems() {
@@ -1304,9 +1388,6 @@
       document.getElementById('nav-count-wishlist').textContent = wish;
     }
 
-    // =========================================================================
-    // THEME TOGGLE
-    // =========================================================================
     function toggleTheme() {
       const html = document.documentElement;
       const isDark = html.classList.toggle('dark');
@@ -1314,13 +1395,9 @@
       if (currentView === 'stats') renderCharts();
     }
 
-    // =========================================================================
-    // NAVIGATION
-    // =========================================================================
     function switchView(view) {
       currentView = view;
 
-      // Update sidebar active state
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const isActive = btn.dataset.nav === view;
         if (isActive) {
@@ -1330,7 +1407,6 @@
         }
       });
 
-      // Show/Hide sections
       document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
 
       if (view === 'dashboard') {
@@ -1351,7 +1427,7 @@
         renderCharts();
       }
 
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
     function filterAndGo(view, category = 'all', status = 'all') {
@@ -1360,9 +1436,6 @@
       switchView(view);
     }
 
-    // =========================================================================
-    // HELPERS (ICONS, COLORS, FORMATTERS)
-    // =========================================================================
     function formatEuro(value) {
       const num = Number(value) || 0;
       return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(num);
@@ -1417,9 +1490,6 @@
       }, 2800);
     }
 
-    // =========================================================================
-    // RENDER: DASHBOARD
-    // =========================================================================
     function renderDashboard() {
       const ownedItems = items.filter(i => i.status !== "Liste d'envies");
       const totalValue = ownedItems.reduce((sum, i) => sum + (Number(i.price) || 0), 0);
@@ -1427,7 +1497,7 @@
       const inProgressItems = ownedItems.filter(i => i.status === 'En cours');
       const wishCount = items.filter(i => i.status === "Liste d'envies").length;
 
-      const kpisHtml = `
+      document.getElementById('dashboard-kpis').innerHTML = `
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex items-center justify-between">
           <div>
             <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Articles possédés</p>
@@ -1465,12 +1535,10 @@
           </div>
         </div>
       `;
-      document.getElementById('dashboard-kpis').innerHTML = kpisHtml;
 
-      // Category breakdown
       const cats = ['Livre', 'Jeu vidéo', 'Objet de collection'];
       const catLabels = { 'Livre': 'Livres', 'Jeu vidéo': 'Jeux vidéo', 'Objet de collection': 'Objets de collection' };
-      const catsHtml = cats.map(cat => {
+      document.getElementById('dashboard-categories').innerHTML = cats.map(cat => {
         const list = ownedItems.filter(i => i.category === cat);
         const val = list.reduce((s, i) => s + (Number(i.price) || 0), 0);
         const meta = getCategoryMeta(cat);
@@ -1487,9 +1555,7 @@
           </button>
         `;
       }).join('');
-      document.getElementById('dashboard-categories').innerHTML = catsHtml;
 
-      // Helper for compact row
       const renderMiniRow = (item) => {
         const meta = getCategoryMeta(item.category);
         return `
@@ -1515,12 +1581,9 @@
         ? recent.map(renderMiniRow).join('')
         : '<p class="text-sm text-slate-400 py-4 text-center">Votre collection est vide.</p>';
 
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
-    // =========================================================================
-    // RENDER: COLLECTION & WISHLIST
-    // =========================================================================
     function setCategoryFilter(cat) {
       currentCategoryFilter = cat;
       renderCollectionView();
@@ -1537,7 +1600,6 @@
       const statusFilter = document.getElementById('filter-status').value;
       const sort = document.getElementById('sort-select').value;
 
-      // Style active category pill
       document.querySelectorAll('.cat-pill').forEach(pill => {
         const active = pill.dataset.cat === currentCategoryFilter;
         if (active) {
@@ -1547,7 +1609,6 @@
         }
       });
 
-      // Style display mode buttons
       document.getElementById('btn-mode-grid').className = displayMode === 'grid'
         ? 'p-2 rounded-lg transition bg-white dark:bg-slate-900 text-brand-600 shadow-sm'
         : 'p-2 rounded-lg transition text-slate-500 hover:text-slate-800 dark:hover:text-slate-200';
@@ -1555,7 +1616,6 @@
         ? 'p-2 rounded-lg transition bg-white dark:bg-slate-900 text-brand-600 shadow-sm'
         : 'p-2 rounded-lg transition text-slate-500 hover:text-slate-800 dark:hover:text-slate-200';
 
-      // Filter items
       let filtered = items.filter(item => {
         if (isWish && item.status !== "Liste d'envies") return false;
         if (!isWish && item.status === "Liste d'envies") return false;
@@ -1568,7 +1628,6 @@
         return true;
       });
 
-      // Sort items
       filtered.sort((a, b) => {
         switch (sort) {
           case 'title_asc': return a.title.localeCompare(b.title, 'fr');
@@ -1591,7 +1650,7 @@
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Essayez de modifier vos filtres ou ajoutez un nouvel article.</p>
           </div>
         `;
-        lucide.createIcons();
+        if (window.lucide) lucide.createIcons();
         return;
       }
 
@@ -1601,7 +1660,6 @@
             const meta = getCategoryMeta(item.category);
             return `
               <div class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-md hover:border-brand-300 dark:hover:border-brand-700 transition flex flex-col">
-                <!-- Cover Visual -->
                 <div class="relative h-36 bg-gradient-to-br ${meta.gradient} flex items-center justify-center overflow-hidden">
                   ${item.image
                     ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover" onerror="this.style.display='none'" />`
@@ -1615,7 +1673,6 @@
                   </button>
                 </div>
 
-                <!-- Card Body -->
                 <div class="p-4 flex-1 flex flex-col">
                   <div class="flex items-start justify-between gap-2">
                     <h3 class="font-bold text-sm leading-snug line-clamp-2">${escapeHtml(item.title)}</h3>
@@ -1643,7 +1700,6 @@
             `;
           }).join('') + `</div>`;
       } else {
-        // List / Table View
         container.innerHTML = `
           <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
             <div class="overflow-x-auto">
@@ -1701,12 +1757,9 @@
         `;
       }
 
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
-    // =========================================================================
-    // CRUD OPERATIONS
-    // =========================================================================
     function openItemModal(id = null, forceWishlist = false) {
       const form = document.getElementById('item-form');
       form.reset();
@@ -1739,11 +1792,12 @@
       document.getElementById('cover-candidates-box').classList.add('hidden');
       document.getElementById('lookup-status-text').textContent = 'Saisie automatique (anti-rebond) active pour les livres et jeux vidéo.';
       updateLookupButtonLabel();
+      updateCoverPreview();
 
       const modal = document.getElementById('item-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
     function closeItemModal() {
@@ -1817,9 +1871,6 @@
       switchView(currentView);
     }
 
-    // =========================================================================
-    // CHARTS (CHART.JS)
-    // =========================================================================
     function renderCharts() {
       const isDark = document.documentElement.classList.contains('dark');
       const textColor = isDark ? '#cbd5e1' : '#334155';
@@ -1833,7 +1884,6 @@
       const statuses = ['Possédé', 'En cours', 'Terminé', 'Prêté', 'À vendre'];
       const statusCounts = statuses.map(st => owned.filter(i => i.status === st).length);
 
-      // Destroy previous instances
       Object.values(charts).forEach(ch => ch && ch.destroy());
 
       charts.category = new Chart(document.getElementById('chart-category'), {
@@ -1898,9 +1948,6 @@
       });
     }
 
-    // =========================================================================
-    // EXPORT & IMPORT JSON
-    // =========================================================================
     function exportData() {
       const dataStr = JSON.stringify(items, null, 2);
       const blob = new Blob([dataStr], { type: 'application/json' });
@@ -1942,14 +1989,12 @@
 
     // Start app
     window.addEventListener('DOMContentLoaded', init);
-  </script>
-  <script>
-    if (
-      'serviceWorker' in navigator &&
-      (location.protocol === 'https:' || location.protocol === 'http:') &&
-      !location.href.startsWith('blob:')
-    ) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+
+    // Register Service Worker safely (skip blob: or file: preview origins)
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
     }
   </script>
 </body>
