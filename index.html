@@ -1,0 +1,1956 @@
+<!DOCTYPE html>
+<html lang="fr" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#6366f1">
+  <title>MaCollection — Livres, Jeux Vidéo & Objets de Collection</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              300: '#a5b4fc',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbar for clean UI */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.55);
+    }
+
+    /* Smooth animations */
+    .fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Line clamp helpers */
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Custom modal backdrop */
+    .modal-backdrop {
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen font-sans transition-colors duration-200">
+
+  <!-- App Container -->
+  <div class="flex flex-col lg:flex-row min-h-screen">
+
+    <!-- Sidebar (Desktop) & Top Bar (Mobile) -->
+    <aside class="lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 z-30 bg-white dark:bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 flex flex-col">
+      <!-- Logo & Mobile Menu Toggle -->
+      <div class="flex items-center justify-between px-5 py-4 lg:py-6">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
+            <i data-lucide="layers" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-lg tracking-tight leading-none">MaCollection</h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Livres • Jeux • Collector</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 lg:hidden">
+          <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Changer le thème">
+            <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+            <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+          </button>
+          <button onclick="openItemModal()" class="p-2.5 rounded-xl bg-brand-600 text-white hover:bg-brand-700 transition shadow-sm" title="Ajouter un article">
+            <i data-lucide="plus" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex lg:flex-col overflow-x-auto lg:overflow-visible px-3 pb-3 lg:pb-0 lg:px-4 gap-1.5 lg:gap-1 flex-1">
+        <button onclick="switchView('dashboard')" data-nav="dashboard" class="nav-btn flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+          <span>Tableau de bord</span>
+        </button>
+        <button onclick="switchView('collection')" data-nav="collection" class="nav-btn flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all">
+          <i data-lucide="library" class="w-4 h-4 shrink-0"></i>
+          <span>Ma Collection</span>
+          <span id="nav-count-collection" class="ml-auto text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold">0</span>
+        </button>
+        <button onclick="switchView('wishlist')" data-nav="wishlist" class="nav-btn flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all">
+          <i data-lucide="heart" class="w-4 h-4 shrink-0"></i>
+          <span>Liste d'envies</span>
+          <span id="nav-count-wishlist" class="ml-auto text-xs px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 font-semibold">0</span>
+        </button>
+        <button onclick="switchView('stats')" data-nav="stats" class="nav-btn flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
+          <span>Statistiques</span>
+        </button>
+      </nav>
+
+      <!-- Bottom Actions (Desktop) -->
+      <div class="hidden lg:flex flex-col gap-2 p-4 border-t border-slate-200 dark:border-slate-800">
+        <button onclick="openItemModal()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm shadow-brand-600/20 transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Ajouter un article</span>
+        </button>
+        <div class="flex items-center gap-2 mt-1">
+          <button onclick="toggleTheme()" class="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-medium transition">
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+            <i data-lucide="moon" class="w-4 h-4 block dark:hidden text-indigo-500"></i>
+            <span class="dark:hidden">Mode sombre</span>
+            <span class="hidden dark:inline">Mode clair</span>
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="exportData()" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium transition" title="Exporter en JSON">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Exporter</span>
+          </button>
+          <button onclick="triggerImport()" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium transition" title="Importer un fichier JSON">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>Importer</span>
+          </button>
+        </div>
+        <button onclick="openSettingsModal()" class="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-brand-500"></i>
+          <span>API, Cache & Sync</span>
+          <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-emerald-500" title="Local / BroadcastChannel actif"></span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Hidden file input for JSON import -->
+    <input type="file" id="import-file-input" accept="application/json,.json" class="hidden" onchange="importData(event)" />
+
+    <!-- Main Content Area -->
+    <main class="flex-1 lg:pl-64 min-w-0">
+      <div class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+
+        <!-- VIEW: DASHBOARD -->
+        <section id="view-dashboard" class="view-section fade-in space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Tableau de bord</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Aperçu global de votre bibliothèque et de vos trésors.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="exportData()" class="lg:hidden flex items-center gap-1.5 py-2 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Exporter
+              </button>
+              <button onclick="triggerImport()" class="lg:hidden flex items-center gap-1.5 py-2 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Importer
+              </button>
+              <button onclick="openItemModal()" class="hidden sm:flex items-center gap-2 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition">
+                <i data-lucide="plus" class="w-4 h-4"></i> Nouvel article
+              </button>
+            </div>
+          </div>
+
+          <!-- Summary KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" id="dashboard-kpis">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Category Quick Breakdown -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="dashboard-categories">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- In Progress & Recent Additions -->
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            <!-- In Progress -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                  <h3 class="font-semibold text-base">En cours</h3>
+                </div>
+                <button onclick="filterAndGo('collection', 'all', 'En cours')" class="text-xs font-medium text-brand-600 dark:text-brand-400 hover:underline">Voir tout</button>
+              </div>
+              <div id="dashboard-in-progress" class="space-y-3">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <!-- Recent Additions -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="clock" class="w-4 h-4 text-brand-500"></i>
+                  <h3 class="font-semibold text-base">Derniers ajouts</h3>
+                </div>
+                <button onclick="switchView('collection')" class="text-xs font-medium text-brand-600 dark:text-brand-400 hover:underline">Explorer</button>
+              </div>
+              <div id="dashboard-recent" class="space-y-3">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: COLLECTION & WISHLIST (Shared layout controlled by state) -->
+        <section id="view-collection" class="view-section hidden fade-in space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h2 id="list-view-title" class="text-2xl sm:text-3xl font-bold tracking-tight">Ma Collection</h2>
+              <p id="list-view-subtitle" class="text-sm text-slate-500 dark:text-slate-400 mt-1">Gérez, filtrez et organisez tous vos articles.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="openSettingsModal()" class="lg:hidden flex items-center gap-1.5 py-2 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Paramètres
+              </button>
+              <button onclick="openBatchModal()" class="flex items-center gap-2 py-2.5 px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold transition shadow-sm" title="Mettre à jour les couvertures et jaquettes par lot">
+                <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+                <span class="hidden sm:inline">Mettre à jour les jaquettes</span>
+                <span class="sm:hidden">Lot</span>
+              </button>
+              <button onclick="openItemModal(null, currentView === 'wishlist')" class="flex items-center gap-2 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span id="add-btn-label">Ajouter un article</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Search & Filter Toolbar -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+            <div class="flex flex-col md:flex-row gap-3">
+              <!-- Search -->
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input
+                  type="text"
+                  id="search-input"
+                  oninput="renderCollectionView()"
+                  placeholder="Rechercher par titre, auteur/studio, plateforme ou notes..."
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition"
+                />
+              </div>
+
+              <!-- Status Filter (hidden in wishlist mode) -->
+              <div id="status-filter-wrapper" class="md:w-44">
+                <select id="filter-status" onchange="renderCollectionView()" class="w-full py-2.5 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                  <option value="all">Tous les statuts</option>
+                  <option value="Possédé">Possédé</option>
+                  <option value="En cours">En cours</option>
+                  <option value="Terminé">Terminé</option>
+                  <option value="Prêté">Prêté</option>
+                  <option value="À vendre">À vendre</option>
+                </select>
+              </div>
+
+              <!-- Sort -->
+              <div class="md:w-48">
+                <select id="sort-select" onchange="renderCollectionView()" class="w-full py-2.5 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                  <option value="newest">Plus récents d'abord</option>
+                  <option value="title_asc">Titre (A → Z)</option>
+                  <option value="title_desc">Titre (Z → A)</option>
+                  <option value="rating_desc">Meilleure note</option>
+                  <option value="price_desc">Valeur décroissante</option>
+                  <option value="year_desc">Année récente</option>
+                </select>
+              </div>
+
+              <!-- Grid/List Toggle -->
+              <div class="flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-1 self-start">
+                <button onclick="setDisplayMode('grid')" id="btn-mode-grid" class="p-2 rounded-lg transition" title="Vue Grille">
+                  <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                </button>
+                <button onclick="setDisplayMode('list')" id="btn-mode-list" class="p-2 rounded-lg transition" title="Vue Liste">
+                  <i data-lucide="list" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Category Pills -->
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button onclick="setCategoryFilter('all')" data-cat="all" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition">Tous</button>
+              <button onclick="setCategoryFilter('Livre')" data-cat="Livre" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5">
+                <i data-lucide="book-open" class="w-3.5 h-3.5"></i> Livres
+              </button>
+              <button onclick="setCategoryFilter('Jeu vidéo')" data-cat="Jeu vidéo" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5">
+                <i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i> Jeux vidéo
+              </button>
+              <button onclick="setCategoryFilter('Objet de collection')" data-cat="Objet de collection" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5">
+                <i data-lucide="gem" class="w-3.5 h-3.5"></i> Objets de collection
+              </button>
+              <span id="results-count" class="ml-auto text-xs text-slate-500 dark:text-slate-400 font-medium">0 résultat</span>
+            </div>
+          </div>
+
+          <!-- Items Container (Grid or List) -->
+          <div id="items-container"></div>
+        </section>
+
+        <!-- VIEW: STATS -->
+        <section id="view-stats" class="view-section hidden fade-in space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Statistiques & Sauvegarde</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Analysez la valeur et la répartition de votre collection.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="exportData()" class="flex items-center gap-2 py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium transition shadow-sm">
+                <i data-lucide="download" class="w-4 h-4 text-brand-500"></i> Exporter JSON
+              </button>
+              <button onclick="triggerImport()" class="flex items-center gap-2 py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium transition shadow-sm">
+                <i data-lucide="upload" class="w-4 h-4 text-emerald-500"></i> Importer JSON
+              </button>
+            </div>
+          </div>
+
+          <!-- Charts Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+              <h3 class="font-semibold text-base mb-4">Répartition par catégorie</h3>
+              <div class="relative h-64 flex items-center justify-center">
+                <canvas id="chart-category"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+              <h3 class="font-semibold text-base mb-4">Valeur estimée par catégorie (€)</h3>
+              <div class="relative h-64 flex items-center justify-center">
+                <canvas id="chart-value"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm lg:col-span-2">
+              <h3 class="font-semibold text-base mb-4">Répartition par statut (hors liste d'envies)</h3>
+              <div class="relative h-64 flex items-center justify-center">
+                <canvas id="chart-status"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: ADD / EDIT ITEM -->
+  <div id="item-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 modal-backdrop">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl fade-in">
+      <div class="sticky top-0 z-10 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 py-4 flex items-center justify-between">
+        <h3 id="modal-title" class="text-lg font-bold">Ajouter un article</h3>
+        <button onclick="closeItemModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="item-form" onsubmit="saveItem(event)" class="p-6 space-y-4">
+        <input type="hidden" id="item-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Titre -->
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Titre *</label>
+            <input type="text" id="item-title" required placeholder="Ex: Dune, Elden Ring, Figurine Link..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+          </div>
+
+          <!-- Catégorie -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Catégorie *</label>
+            <select id="item-category" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+              <option value="Livre">Livre</option>
+              <option value="Jeu vidéo">Jeu vidéo</option>
+              <option value="Objet de collection">Objet de collection</option>
+            </select>
+          </div>
+
+          <!-- Sous-catégorie / Plateforme / Genre -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Sous-catégorie / Plateforme</label>
+            <input type="text" id="item-sub" placeholder="Ex: Roman SF, PS5, Switch, Vinyle, Figurine..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+          </div>
+
+          <!-- Auteur / Studio / Marque -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Auteur / Studio / Marque</label>
+            <input type="text" id="item-creator" placeholder="Ex: Frank Herbert, FromSoftware, Bandai..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+          </div>
+
+          <!-- Année -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Année</label>
+            <input type="number" id="item-year" min="1800" max="2100" placeholder="Ex: 2024" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+          </div>
+
+          <!-- Statut -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Statut</label>
+            <select id="item-status" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+              <option value="Possédé">Possédé</option>
+              <option value="En cours">En cours</option>
+              <option value="Terminé">Terminé</option>
+              <option value="Prêté">Prêté</option>
+              <option value="À vendre">À vendre</option>
+              <option value="Liste d'envies">Liste d'envies</option>
+            </select>
+          </div>
+
+          <!-- État -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">État</label>
+            <select id="item-condition" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+              <option value="Neuf">Neuf</option>
+              <option value="Très bon">Très bon</option>
+              <option value="Bon">Bon</option>
+              <option value="Correct">Correct</option>
+            </select>
+          </div>
+
+          <!-- Prix / Valeur estimée -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Valeur estimée / Prix (€)</label>
+            <input type="number" id="item-price" step="0.01" min="0" placeholder="Ex: 49.99" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+          </div>
+
+          <!-- Note -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Note (1 à 5)</label>
+            <select id="item-rating" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+              <option value="0">Sans note</option>
+              <option value="1">1 ★</option>
+              <option value="2">2 ★★</option>
+              <option value="3">3 ★★★</option>
+              <option value="4">4 ★★★★</option>
+              <option value="5">5 ★★★★★</option>
+            </select>
+          </div>
+
+          <!-- Emplacement -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Emplacement</label>
+            <input type="text" id="item-location" placeholder="Ex: Étagère A, Vitrine salon..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+          </div>
+
+          <!-- URL Image -->
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">URL d'image de couverture (optionnel)</label>
+              <button type="button" id="btn-lookup-cover" onclick="lookupCoverForForm(false)" class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span id="lookup-cover-label">Rechercher couverture</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="url" id="item-image" oninput="updateCoverPreview()" placeholder="https://..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-300 cursor-pointer shrink-0" title="Ignorer le cache et forcer une nouvelle recherche">
+                <input type="checkbox" id="lookup-force" class="rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+                <span>Forcer</span>
+              </label>
+            </div>
+            <p id="lookup-status-text" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Saisie automatique (anti-rebond) active pour les livres et jeux vidéo.</p>
+          </div>
+
+          <!-- ISBN / SKU / External ID -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">ISBN / Code-barres / Réf. externe</label>
+            <input type="text" id="item-isbn" placeholder="Ex: 978-2266320481 ou ID IGDB/RAWG" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+          </div>
+
+          <!-- Candidate thumbnails & live preview -->
+          <div id="cover-candidates-box" class="sm:col-span-2 hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Visuels trouvés (cliquez pour choisir)</span>
+              <span id="cover-source-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300"></span>
+            </div>
+            <div id="cover-candidates-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
+          </div>
+
+          <input type="hidden" id="item-external-id" />
+          <input type="hidden" id="item-last-synced" />
+
+          <!-- Notes personnelles -->
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Notes personnelles</label>
+            <textarea id="item-notes" rows="3" placeholder="Édition spéciale, dédicace, avancement, prêté à qui..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 resize-none"></textarea>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" onclick="closeItemModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-medium transition">
+            Annuler
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition">
+            Enregistrer
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SETTINGS (API, CACHE & REALTIME SYNC) -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 modal-backdrop">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl fade-in">
+      <div class="sticky top-0 z-10 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="sliders-horizontal" class="w-5 h-5 text-brand-500"></i>
+          <h3 class="text-lg font-bold">Paramètres API, Cache & Sync</h3>
+        </div>
+        <button onclick="closeSettingsModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="saveSettings(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">URL Backend PocketBase (optionnel)</label>
+          <input type="url" id="setting-pb-url" placeholder="http://localhost:8090" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Utilisé pour le proxy <code class="font-mono">/api/lookup/game?q=...</code> et la synchro SSE temps réel.</p>
+        </div>
+
+        <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 cursor-pointer">
+          <div>
+            <p class="text-sm font-semibold">Synchronisation temps réel PocketBase (SSE)</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Repli automatique sur localStorage + BroadcastChannel si hors ligne.</p>
+          </div>
+          <input type="checkbox" id="setting-pb-realtime" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500" />
+        </label>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Clé API RAWG (jeux vidéo, optionnel)</label>
+          <input type="password" id="setting-rawg-key" placeholder="Clé RAWG.io pour recherche directe navigateur" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 items-end">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">TTL du cache (jours)</label>
+            <input type="number" id="setting-cache-ttl" min="1" max="365" value="30" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+          </div>
+          <button type="button" onclick="clearCoverCache()" class="py-2.5 px-3 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/30 text-xs font-semibold transition">
+            Vider le cache (<span id="cache-entries-count">0</span>)
+          </button>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" onclick="closeSettingsModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium">Annuler</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: BATCH COVER UPDATE -->
+  <div id="batch-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 modal-backdrop">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg shadow-2xl fade-in p-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-5 h-5 text-amber-500"></i>
+          <h3 class="text-lg font-bold">Mise à jour par lot des jaquettes</h3>
+        </div>
+        <button onclick="closeBatchModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-2.5 text-sm">
+        <label class="flex items-center gap-2.5 cursor-pointer">
+          <input type="radio" name="batch-mode" value="missing" checked class="text-brand-600 focus:ring-brand-500" />
+          <span>Uniquement les couvertures / jaquettes manquantes</span>
+        </label>
+        <label class="flex items-center gap-2.5 cursor-pointer">
+          <input type="radio" name="batch-mode" value="force" class="text-brand-600 focus:ring-brand-500" />
+          <span>Forcer la mise à jour (ignorer le cache et les URL existantes)</span>
+        </label>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-300">
+          <span id="batch-status-label">Prêt à lancer</span>
+          <span id="batch-progress-text">0 / 0</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div id="batch-progress-bar" class="h-full bg-gradient-to-r from-brand-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div id="batch-summary" class="grid grid-cols-4 gap-2 text-center text-xs">
+        <div class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300">
+          <p class="font-bold text-base" id="batch-stat-updated">0</p>
+          <p>Mis à jour</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+          <p class="font-bold text-base" id="batch-stat-skipped">0</p>
+          <p>Ignorés</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300">
+          <p class="font-bold text-base" id="batch-stat-notfound">0</p>
+          <p>Introuvables</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-300">
+          <p class="font-bold text-base" id="batch-stat-errors">0</p>
+          <p>Erreurs</p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+        <button id="btn-batch-start" onclick="startBatchUpdate()" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition">Lancer</button>
+        <button id="btn-batch-pause" onclick="toggleBatchPause()" disabled class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white text-sm font-semibold transition">Pause</button>
+        <button id="btn-batch-cancel" onclick="cancelBatchUpdate()" disabled class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white text-sm font-semibold transition">Annuler</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xl text-sm font-medium fade-in">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+    <span id="toast-message">Action effectuée</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE & DEFAULT DATA
+    // =========================================================================
+    const STORAGE_KEY = 'ma_collection_app_v1';
+    const THEME_KEY = 'ma_collection_theme';
+    const CACHE_KEY = 'macollection_cover_cache_v1';
+    const SETTINGS_KEY = 'macollection_settings_v1';
+    const CHANNEL_NAME = 'macollection_sync';
+
+    const DEFAULT_SETTINGS = {
+      pbUrl: '',
+      pbRealtime: false,
+      rawgApiKey: '',
+      cacheTtlDays: 30
+    };
+
+    const DEFAULT_ITEMS = [
+      {
+        id: 'demo-1',
+        title: 'Dune',
+        category: 'Livre',
+        sub: 'Roman SF',
+        creator: 'Frank Herbert',
+        year: 1965,
+        status: 'Terminé',
+        condition: 'Très bon',
+        price: 12.90,
+        rating: 5,
+        location: 'Étagère A',
+        image: '',
+        isbn: '978-2266320481',
+        externalId: '',
+        lastSyncedAt: '',
+        notes: 'Édition collector Pocket.',
+        addedAt: Date.now() - 10000000
+      },
+      {
+        id: 'demo-2',
+        title: 'Elden Ring',
+        category: 'Jeu vidéo',
+        sub: 'PS5',
+        creator: 'FromSoftware',
+        year: 2022,
+        status: 'En cours',
+        condition: 'Neuf',
+        price: 59.99,
+        rating: 5,
+        location: 'Meuble TV',
+        image: '',
+        isbn: '',
+        externalId: '',
+        lastSyncedAt: '',
+        notes: 'Édition boîtier standard.',
+        addedAt: Date.now() - 5000000
+      },
+      {
+        id: 'demo-3',
+        title: 'Figurine Link (Tears of the Kingdom)',
+        category: 'Objet de collection',
+        sub: 'Figurine',
+        creator: 'Nintendo',
+        year: 2023,
+        status: 'Possédé',
+        condition: 'Neuf',
+        price: 39.99,
+        rating: 4,
+        location: 'Vitrine salon',
+        image: '',
+        isbn: '',
+        externalId: '',
+        lastSyncedAt: '',
+        notes: 'En boîte d’origine.',
+        addedAt: Date.now() - 2000000
+      },
+      {
+        id: 'demo-4',
+        title: 'The Legend of Zelda: Tears of the Kingdom',
+        category: 'Jeu vidéo',
+        sub: 'Switch',
+        creator: 'Nintendo',
+        year: 2023,
+        status: "Liste d'envies",
+        condition: 'Neuf',
+        price: 54.99,
+        rating: 0,
+        location: '',
+        image: '',
+        isbn: '',
+        externalId: '',
+        lastSyncedAt: '',
+        notes: 'À acheter en promotion.',
+        addedAt: Date.now() - 500000
+      }
+    ];
+
+    let items = [];
+    let currentView = 'dashboard';
+    let currentCategoryFilter = 'all';
+    let displayMode = 'grid';
+    let charts = {};
+
+    let settings = { ...DEFAULT_SETTINGS };
+    let coverCache = {};
+    let syncChannel = null;
+    let pbEventSource = null;
+    let lookupDebounceTimer = null;
+    let batchState = { running: false, paused: false, cancelled: false };
+
+    function loadSettingsAndCache() {
+      try {
+        settings = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
+      } catch (_) { settings = { ...DEFAULT_SETTINGS }; }
+      try {
+        coverCache = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}') || {};
+      } catch (_) { coverCache = {}; }
+    }
+
+    function saveSettingsToStorage() {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    }
+
+    function saveCacheToStorage() {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(coverCache));
+    }
+
+    function initSyncChannels() {
+      if ('BroadcastChannel' in window) {
+        syncChannel = new BroadcastChannel(CHANNEL_NAME);
+        syncChannel.onmessage = (event) => {
+          const msg = event.data;
+          if (!msg || msg.source === TAB_ID) return;
+          if (msg.type === 'items_updated') {
+            try {
+              items = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+              updateNavBadges();
+              switchView(currentView);
+              showToast('Collection synchronisée depuis un autre onglet.');
+            } catch (_) {}
+          }
+        };
+      }
+      setupPocketBaseRealtime();
+    }
+
+    function setupPocketBaseRealtime() {
+      if (pbEventSource) {
+        pbEventSource.close();
+        pbEventSource = null;
+      }
+      const dot = document.getElementById('sync-status-dot');
+      const baseUrl = (settings.pbUrl || '').trim().replace(/\/+$/, '');
+      if (!settings.pbRealtime || !baseUrl) {
+        if (dot) { dot.className = 'w-2 h-2 rounded-full bg-emerald-500'; dot.title = 'Local + BroadcastChannel actif'; }
+        return;
+      }
+      try {
+        const url = `${baseUrl}/api/realtime?clientId=${encodeURIComponent(TAB_ID)}`;
+        const es = new EventSource(url);
+        pbEventSource = es;
+        es.addEventListener('PB_CONNECT', () => {
+          fetch(`${baseUrl}/api/realtime`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ clientId: TAB_ID, subscriptions: ['items'] })
+          }).catch(() => {});
+          if (dot) { dot.className = 'w-2 h-2 rounded-full bg-sky-500 animate-pulse'; dot.title = 'PocketBase SSE connecté'; }
+        });
+        es.addEventListener('items', (evt) => {
+          try {
+            const payload = JSON.parse(evt.data);
+            if (!payload || !payload.record) return;
+            const rec = payload.record;
+            if (payload.action === 'delete') {
+              items = items.filter(i => i.id !== rec.id);
+            } else {
+              const idx = items.findIndex(i => i.id === rec.id);
+              if (idx !== -1) items[idx] = { ...items[idx], ...rec };
+              else items.unshift(rec);
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+            updateNavBadges();
+            switchView(currentView);
+          } catch (_) {}
+        });
+        es.onerror = () => {
+          if (dot) { dot.className = 'w-2 h-2 rounded-full bg-amber-500'; dot.title = 'Repli local (PocketBase indisponible)'; }
+        };
+      } catch (_) {}
+    }
+
+    const TAB_ID = 'tab-' + Math.random().toString(36).slice(2, 9);
+
+    function buildCacheKey(category, title, creator, isbn) {
+      return `${category}|${(isbn || '').trim().toLowerCase()}|${(title || '').trim().toLowerCase()}|${(creator || '').trim().toLowerCase()}`;
+    }
+
+    function getCachedEntry(key) {
+      const entry = coverCache[key];
+      if (!entry) return null;
+      if (Date.now() > (entry.expiresAt || 0)) {
+        delete coverCache[key];
+        saveCacheToStorage();
+        return null;
+      }
+      return entry;
+    }
+
+    function setCachedEntry(key, payload) {
+      const ttlMs = (Number(settings.cacheTtlDays) || 30) * 86400000;
+      coverCache[key] = {
+        queryKey: key,
+        source: payload.source || 'none',
+        externalId: payload.externalId || '',
+        coverUrl: payload.coverUrl || '',
+        year: payload.year || '',
+        extra: payload.extra || {},
+        status: payload.status || 'not_found',
+        cachedAt: Date.now(),
+        expiresAt: Date.now() + ttlMs
+      };
+      saveCacheToStorage();
+    }
+
+    async function fetchBookCandidates(title, creator, isbn) {
+      const candidates = [];
+      const cleanIsbn = (isbn || '').replace(/[^0-9Xx]/g, '');
+
+      // 1. Open Library
+      try {
+        const q = cleanIsbn
+          ? `isbn:${encodeURIComponent(cleanIsbn)}`
+          : `title=${encodeURIComponent(title || '')}${creator ? `&author=${encodeURIComponent(creator)}` : ''}`;
+        const res = await fetch(`https://openlibrary.org/search.json?${q}&limit=4`);
+        if (res.ok) {
+          const data = await res.json();
+          for (const doc of (data.docs || [])) {
+            const coverUrl = doc.cover_i
+              ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`
+              : (cleanIsbn ? `https://covers.openlibrary.org/b/isbn/${cleanIsbn}-L.jpg` : '');
+            if (coverUrl) {
+              candidates.push({
+                source: 'openlibrary',
+                externalId: doc.key || cleanIsbn,
+                title: doc.title || title,
+                year: doc.first_publish_year || '',
+                coverUrl
+              });
+            }
+          }
+        }
+      } catch (_) {}
+
+      // 2. Google Books fallback
+      if (!candidates.length) {
+        try {
+          const q = cleanIsbn
+            ? `isbn:${encodeURIComponent(cleanIsbn)}`
+            : `intitle:${encodeURIComponent(title || '')}${creator ? `+inauthor:${encodeURIComponent(creator)}` : ''}`;
+          const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=4`);
+          if (res.ok) {
+            const data = await res.json();
+            for (const item of (data.items || [])) {
+              const info = item.volumeInfo || {};
+              const thumb = (info.imageLinks?.thumbnail || info.imageLinks?.smallThumbnail || '').replace(/^http:/, 'https:');
+              if (thumb) {
+                candidates.push({
+                  source: 'googlebooks',
+                  externalId: item.id || '',
+                  title: info.title || title,
+                  year: (info.publishedDate || '').slice(0, 4),
+                  coverUrl: thumb
+                });
+              }
+            }
+          }
+        } catch (_) {}
+      }
+      return candidates;
+    }
+
+    async function fetchGameCandidates(title) {
+      const candidates = [];
+      const rawgKey = (settings.rawgApiKey || '').trim();
+      const pbUrl = (settings.pbUrl || '').trim().replace(/\/+$/, '');
+
+      if (rawgKey) {
+        const res = await fetch(`https://api.rawg.io/api/games?key=${encodeURIComponent(rawgKey)}&search=${encodeURIComponent(title)}&page_size=5`);
+        if (!res.ok) throw new Error(`RAWG HTTP ${res.status}`);
+        const data = await res.json();
+        for (const g of (data.results || [])) {
+          if (g.background_image) {
+            candidates.push({
+              source: 'rawg',
+              externalId: String(g.id),
+              title: g.name,
+              year: (g.released || '').slice(0, 4),
+              coverUrl: g.background_image
+            });
+          }
+        }
+        return candidates;
+      }
+
+      if (pbUrl) {
+        const res = await fetch(`${pbUrl}/api/lookup/game?q=${encodeURIComponent(title)}`);
+        if (!res.ok) throw new Error(`PocketBase proxy HTTP ${res.status}`);
+        const data = await res.json();
+        for (const g of (data.results || [])) {
+          if (g.coverUrl) {
+            candidates.push({
+              source: 'pocketbase-igdb',
+              externalId: String(g.externalId || ''),
+              title: g.title,
+              year: g.year || '',
+              coverUrl: g.coverUrl
+            });
+          }
+        }
+        return candidates;
+      }
+
+      return { needsConfig: true, candidates: [] };
+    }
+
+    async function searchCoverCandidates(item, force = false) {
+      const cat = item.category;
+      const title = (item.title || '').trim();
+      const creator = (item.creator || '').trim();
+      const isbn = (item.isbn || '').trim();
+
+      if (!title && !isbn) return { status: 'not_found', candidates: [] };
+      if (cat !== 'Livre' && cat !== 'Jeu vidéo') {
+        return { status: 'unsupported', candidates: [] };
+      }
+
+      const key = buildCacheKey(cat, title, creator, isbn);
+      if (!force) {
+        const cached = getCachedEntry(key);
+        if (cached) {
+          return {
+            status: cached.status,
+            source: cached.source,
+            externalId: cached.externalId,
+            candidates: cached.coverUrl ? [{
+              source: cached.source,
+              externalId: cached.externalId,
+              title,
+              year: cached.year,
+              coverUrl: cached.coverUrl
+            }] : [],
+            fromCache: true
+          };
+        }
+      }
+
+      try {
+        if (cat === 'Livre') {
+          const candidates = await fetchBookCandidates(title, creator, isbn);
+          if (candidates.length) {
+            setCachedEntry(key, { status: 'ok', source: candidates[0].source, externalId: candidates[0].externalId, coverUrl: candidates[0].coverUrl, year: candidates[0].year });
+            return { status: 'ok', candidates, fromCache: false };
+          }
+          setCachedEntry(key, { status: 'not_found', source: 'openlibrary' });
+          return { status: 'not_found', candidates: [], fromCache: false };
+        }
+
+        const gameRes = await fetchGameCandidates(title);
+        if (gameRes.needsConfig) {
+          return { status: 'needs_config', candidates: [], fromCache: false };
+        }
+        if (gameRes.candidates.length) {
+          const top = gameRes.candidates[0];
+          setCachedEntry(key, { status: 'ok', source: top.source, externalId: top.externalId, coverUrl: top.coverUrl, year: top.year });
+          return { status: 'ok', candidates: gameRes.candidates, fromCache: false };
+        }
+        setCachedEntry(key, { status: 'not_found', source: settings.rawgApiKey ? 'rawg' : 'pocketbase-igdb' });
+        return { status: 'not_found', candidates: [], fromCache: false };
+      } catch (err) {
+        setCachedEntry(key, { status: 'error', source: cat === 'Livre' ? 'openlibrary' : 'rawg' });
+        return { status: 'error', error: err.message, candidates: [], fromCache: false };
+      }
+    }
+
+    function updateLookupButtonLabel() {
+      const cat = document.getElementById('item-category').value;
+      const lbl = document.getElementById('lookup-cover-label');
+      if (lbl) {
+        lbl.textContent = cat === 'Jeu vidéo' ? 'Rechercher jaquette' : 'Rechercher couverture';
+      }
+    }
+
+    function updateCoverPreview() {
+      // Hook for live URL editing
+    }
+
+    async function lookupCoverForForm(isAutoDebounce = false) {
+      const cat = document.getElementById('item-category').value;
+      const title = document.getElementById('item-title').value.trim();
+      const creator = document.getElementById('item-creator').value.trim();
+      const isbn = document.getElementById('item-isbn').value.trim();
+      const force = document.getElementById('lookup-force').checked;
+      const statusEl = document.getElementById('lookup-status-text');
+      const box = document.getElementById('cover-candidates-box');
+      const grid = document.getElementById('cover-candidates-grid');
+      const badge = document.getElementById('cover-source-badge');
+
+      if (cat !== 'Livre' && cat !== 'Jeu vidéo') {
+        if (!isAutoDebounce) statusEl.textContent = 'Recherche auto disponible pour Livres et Jeux vidéo.';
+        return;
+      }
+      if (!title && !isbn) {
+        if (!isAutoDebounce) statusEl.textContent = 'Saisissez un titre ou un ISBN avant de lancer la recherche.';
+        return;
+      }
+
+      statusEl.textContent = 'Recherche en cours...';
+      const result = await searchCoverCandidates({ category: cat, title, creator, isbn }, force);
+
+      if (result.status === 'needs_config') {
+        statusEl.innerHTML = 'Configurez une clé <b>RAWG</b> ou l’URL <b>PocketBase</b> dans <button type="button" onclick="openSettingsModal()" class="underline font-semibold">Paramètres</button> pour les jaquettes.';
+        box.classList.add('hidden');
+        return;
+      }
+      if (result.status === 'error') {
+        statusEl.textContent = `Erreur réseau : ${result.error || 'indisponible'}`;
+        box.classList.add('hidden');
+        return;
+      }
+      if (!result.candidates.length) {
+        statusEl.textContent = result.fromCache ? 'Aucun visuel (en cache).' : 'Aucun visuel trouvé.';
+        box.classList.add('hidden');
+        return;
+      }
+
+      const first = result.candidates[0];
+      if (!document.getElementById('item-image').value.trim() || force || !isAutoDebounce) {
+        document.getElementById('item-image').value = first.coverUrl;
+        document.getElementById('item-external-id').value = first.externalId || '';
+        document.getElementById('item-last-synced').value = new Date().toISOString();
+      }
+
+      badge.textContent = `${first.source}${result.fromCache ? ' • cache' : ''}`;
+      grid.innerHTML = result.candidates.map((c, idx) => `
+        <button type="button" onclick="selectCoverCandidate('${escapeHtml(c.coverUrl)}', '${escapeHtml(c.externalId || '')}')" class="group relative aspect-[3/4] rounded-lg overflow-hidden border-2 ${idx === 0 ? 'border-brand-500' : 'border-transparent hover:border-brand-400'} bg-slate-200 dark:bg-slate-700">
+          <img src="${escapeHtml(c.coverUrl)}" alt="${escapeHtml(c.title || '')}" class="w-full h-full object-cover" onerror="this.parentElement.remove()" />
+        </button>
+      `).join('');
+      box.classList.remove('hidden');
+      statusEl.textContent = `${result.candidates.length} visuel(s) trouvé(s)${result.fromCache ? ' (depuis le cache)' : ''}.`;
+    }
+
+    function selectCoverCandidate(url, externalId) {
+      document.getElementById('item-image').value = url;
+      document.getElementById('item-external-id').value = externalId;
+      document.getElementById('item-last-synced').value = new Date().toISOString();
+      showToast('Visuel sélectionné !');
+    }
+
+    // Settings Modal
+    function openSettingsModal() {
+      document.getElementById('setting-pb-url').value = settings.pbUrl || '';
+      document.getElementById('setting-pb-realtime').checked = !!settings.pbRealtime;
+      document.getElementById('setting-rawg-key').value = settings.rawgApiKey || '';
+      document.getElementById('setting-cache-ttl').value = settings.cacheTtlDays || 30;
+      document.getElementById('cache-entries-count').textContent = Object.keys(coverCache).length;
+      const m = document.getElementById('settings-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeSettingsModal() {
+      const m = document.getElementById('settings-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function saveSettings(e) {
+      e.preventDefault();
+      settings.pbUrl = document.getElementById('setting-pb-url').value.trim();
+      settings.pbRealtime = document.getElementById('setting-pb-realtime').checked;
+      settings.rawgApiKey = document.getElementById('setting-rawg-key').value.trim();
+      settings.cacheTtlDays = Math.max(1, Number(document.getElementById('setting-cache-ttl').value) || 30);
+      saveSettingsToStorage();
+      setupPocketBaseRealtime();
+      closeSettingsModal();
+      showToast('Paramètres enregistrés !');
+    }
+
+    function clearCoverCache() {
+      coverCache = {};
+      saveCacheToStorage();
+      document.getElementById('cache-entries-count').textContent = '0';
+      showToast('Cache des couvertures vidé.');
+    }
+
+    // Batch Update Modal
+    function openBatchModal() {
+      batchState = { running: false, paused: false, cancelled: false };
+      document.getElementById('batch-progress-bar').style.width = '0%';
+      document.getElementById('batch-progress-text').textContent = '0 / 0';
+      document.getElementById('batch-status-label').textContent = 'Prêt à lancer';
+      document.getElementById('batch-stat-updated').textContent = '0';
+      document.getElementById('batch-stat-skipped').textContent = '0';
+      document.getElementById('batch-stat-notfound').textContent = '0';
+      document.getElementById('batch-stat-errors').textContent = '0';
+      document.getElementById('btn-batch-start').disabled = false;
+      document.getElementById('btn-batch-pause').disabled = true;
+      document.getElementById('btn-batch-cancel').disabled = true;
+      const m = document.getElementById('batch-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeBatchModal() {
+      batchState.cancelled = true;
+      const m = document.getElementById('batch-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function toggleBatchPause() {
+      batchState.paused = !batchState.paused;
+      document.getElementById('btn-batch-pause').textContent = batchState.paused ? 'Reprendre' : 'Pause';
+      document.getElementById('batch-status-label').textContent = batchState.paused ? 'En pause...' : 'En cours...';
+    }
+
+    function cancelBatchUpdate() {
+      batchState.cancelled = true;
+      document.getElementById('batch-status-label').textContent = 'Annulation demandée...';
+    }
+
+    async function startBatchUpdate() {
+      const mode = document.querySelector('input[name="batch-mode"]:checked')?.value || 'missing';
+      const force = mode === 'force';
+      const queue = items.filter(i => i.category === 'Livre' || i.category === 'Jeu vidéo');
+
+      batchState = { running: true, paused: false, cancelled: false };
+      document.getElementById('btn-batch-start').disabled = true;
+      document.getElementById('btn-batch-pause').disabled = false;
+      document.getElementById('btn-batch-cancel').disabled = false;
+
+      let updated = 0, skipped = 0, notFound = 0, errors = 0;
+      const total = queue.length;
+
+      for (let i = 0; i < total; i++) {
+        if (batchState.cancelled) break;
+        while (batchState.paused && !batchState.cancelled) {
+          await new Promise(r => setTimeout(r, 200));
+        }
+        if (batchState.cancelled) break;
+
+        const item = queue[i];
+        document.getElementById('batch-status-label').textContent = `Traitement : ${item.title}`;
+        document.getElementById('batch-progress-text').textContent = `${i + 1} / ${total}`;
+        document.getElementById('batch-progress-bar').style.width = `${Math.round(((i + 1) / Math.max(1, total)) * 100)}%`;
+
+        if (!force && item.image && item.image.trim()) {
+          skipped++;
+          document.getElementById('batch-stat-skipped').textContent = skipped;
+          continue;
+        }
+
+        const res = await searchCoverCandidates(item, force);
+        if (res.status === 'ok' && res.candidates.length) {
+          item.image = res.candidates[0].coverUrl;
+          item.externalId = res.candidates[0].externalId || item.externalId || '';
+          item.lastSyncedAt = new Date().toISOString();
+          updated++;
+          document.getElementById('batch-stat-updated').textContent = updated;
+        } else if (res.status === 'needs_config' || res.status === 'error') {
+          errors++;
+          document.getElementById('batch-stat-errors').textContent = errors;
+        } else {
+          notFound++;
+          document.getElementById('batch-stat-notfound').textContent = notFound;
+        }
+
+        await new Promise(r => setTimeout(r, 350));
+      }
+
+      persistItems();
+      switchView(currentView);
+      batchState.running = false;
+      document.getElementById('btn-batch-start').disabled = false;
+      document.getElementById('btn-batch-pause').disabled = true;
+      document.getElementById('btn-batch-cancel').disabled = true;
+      document.getElementById('btn-batch-pause').textContent = 'Pause';
+      document.getElementById('batch-status-label').textContent = batchState.cancelled ? 'Annulé.' : 'Terminé !';
+      showToast(`Lot terminé : ${updated} mis à jour, ${notFound} introuvables.`);
+    }
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    function init() {
+      loadSettingsAndCache();
+      initSyncChannels();
+
+      // Debounced auto-lookup listeners in modal
+      ['item-title', 'item-creator', 'item-isbn'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('input', () => {
+            clearTimeout(lookupDebounceTimer);
+            lookupDebounceTimer = setTimeout(() => {
+              const modalOpen = !document.getElementById('item-modal').classList.contains('hidden');
+              if (modalOpen && !document.getElementById('item-image').value.trim()) {
+                lookupCoverForForm(true);
+              }
+            }, 500);
+          });
+        }
+      });
+      const catSelect = document.getElementById('item-category');
+      if (catSelect) catSelect.addEventListener('change', updateLookupButtonLabel);
+
+      // Load theme
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+
+      // Load items
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+          items = JSON.parse(stored);
+        } else {
+          items = [...DEFAULT_ITEMS];
+          persistItems();
+        }
+      } catch (e) {
+        items = [...DEFAULT_ITEMS];
+      }
+
+      updateNavBadges();
+      switchView('dashboard');
+      lucide.createIcons();
+    }
+
+    function persistItems() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      if (syncChannel) syncChannel.postMessage({ type: 'items_updated', source: TAB_ID });
+      updateNavBadges();
+    }
+
+    function updateNavBadges() {
+      const owned = items.filter(i => i.status !== "Liste d'envies").length;
+      const wish = items.filter(i => i.status === "Liste d'envies").length;
+      document.getElementById('nav-count-collection').textContent = owned;
+      document.getElementById('nav-count-wishlist').textContent = wish;
+    }
+
+    // =========================================================================
+    // THEME TOGGLE
+    // =========================================================================
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      if (currentView === 'stats') renderCharts();
+    }
+
+    // =========================================================================
+    // NAVIGATION
+    // =========================================================================
+    function switchView(view) {
+      currentView = view;
+
+      // Update sidebar active state
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.nav === view;
+        if (isActive) {
+          btn.className = 'nav-btn flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300';
+        } else {
+          btn.className = 'nav-btn flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70';
+        }
+      });
+
+      // Show/Hide sections
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+
+      if (view === 'dashboard') {
+        document.getElementById('view-dashboard').classList.remove('hidden');
+        renderDashboard();
+      } else if (view === 'collection' || view === 'wishlist') {
+        document.getElementById('view-collection').classList.remove('hidden');
+        const isWish = view === 'wishlist';
+        document.getElementById('list-view-title').textContent = isWish ? "Liste d'envies" : 'Ma Collection';
+        document.getElementById('list-view-subtitle').textContent = isWish
+          ? 'Les prochains livres, jeux et objets que vous souhaitez acquérir.'
+          : 'Gérez, filtrez et organisez tous vos articles possédés.';
+        document.getElementById('add-btn-label').textContent = isWish ? 'Ajouter une envie' : 'Ajouter un article';
+        document.getElementById('status-filter-wrapper').classList.toggle('hidden', isWish);
+        renderCollectionView();
+      } else if (view === 'stats') {
+        document.getElementById('view-stats').classList.remove('hidden');
+        renderCharts();
+      }
+
+      lucide.createIcons();
+    }
+
+    function filterAndGo(view, category = 'all', status = 'all') {
+      currentCategoryFilter = category;
+      document.getElementById('filter-status').value = status;
+      switchView(view);
+    }
+
+    // =========================================================================
+    // HELPERS (ICONS, COLORS, FORMATTERS)
+    // =========================================================================
+    function formatEuro(value) {
+      const num = Number(value) || 0;
+      return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(num);
+    }
+
+    function getCategoryMeta(cat) {
+      switch (cat) {
+        case 'Livre':
+          return { icon: 'book-open', bg: 'bg-indigo-100 dark:bg-indigo-900/40', text: 'text-indigo-600 dark:text-indigo-400', gradient: 'from-indigo-500 to-blue-600' };
+        case 'Jeu vidéo':
+          return { icon: 'gamepad-2', bg: 'bg-emerald-100 dark:bg-emerald-900/40', text: 'text-emerald-600 dark:text-emerald-400', gradient: 'from-emerald-500 to-teal-600' };
+        default:
+          return { icon: 'gem', bg: 'bg-amber-100 dark:bg-amber-900/40', text: 'text-amber-600 dark:text-amber-400', gradient: 'from-amber-500 to-orange-600' };
+      }
+    }
+
+    function getStatusBadgeClass(status) {
+      switch (status) {
+        case 'En cours': return 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300';
+        case 'Terminé': return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300';
+        case 'Prêté': return 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300';
+        case 'À vendre': return 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300';
+        case "Liste d'envies": return 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300';
+        default: return 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+      }
+    }
+
+    function renderStars(rating) {
+      const r = Number(rating) || 0;
+      if (!r) return '<span class="text-xs text-slate-400">—</span>';
+      let html = '<span class="inline-flex items-center gap-0.5 text-amber-400 text-xs">';
+      for (let i = 1; i <= 5; i++) {
+        html += i <= r ? '★' : '<span class="text-slate-300 dark:text-slate-700">★</span>';
+      }
+      html += '</span>';
+      return html;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2800);
+    }
+
+    // =========================================================================
+    // RENDER: DASHBOARD
+    // =========================================================================
+    function renderDashboard() {
+      const ownedItems = items.filter(i => i.status !== "Liste d'envies");
+      const totalValue = ownedItems.reduce((sum, i) => sum + (Number(i.price) || 0), 0);
+      const completedCount = ownedItems.filter(i => i.status === 'Terminé').length;
+      const inProgressItems = ownedItems.filter(i => i.status === 'En cours');
+      const wishCount = items.filter(i => i.status === "Liste d'envies").length;
+
+      const kpisHtml = `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Articles possédés</p>
+            <p class="text-3xl font-bold mt-1">${ownedItems.length}</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-brand-100 dark:bg-brand-900/40 text-brand-600 dark:text-brand-400 flex items-center justify-center">
+            <i data-lucide="package" class="w-6 h-6"></i>
+          </div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Valeur estimée</p>
+            <p class="text-3xl font-bold mt-1">${formatEuro(totalValue)}</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+            <i data-lucide="wallet" class="w-6 h-6"></i>
+          </div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Terminés / Complétés</p>
+            <p class="text-3xl font-bold mt-1">${completedCount}</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-sky-100 dark:bg-sky-900/40 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+            <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+          </div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Liste d'envies</p>
+            <p class="text-3xl font-bold mt-1">${wishCount}</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+            <i data-lucide="heart" class="w-6 h-6"></i>
+          </div>
+        </div>
+      `;
+      document.getElementById('dashboard-kpis').innerHTML = kpisHtml;
+
+      // Category breakdown
+      const cats = ['Livre', 'Jeu vidéo', 'Objet de collection'];
+      const catLabels = { 'Livre': 'Livres', 'Jeu vidéo': 'Jeux vidéo', 'Objet de collection': 'Objets de collection' };
+      const catsHtml = cats.map(cat => {
+        const list = ownedItems.filter(i => i.category === cat);
+        const val = list.reduce((s, i) => s + (Number(i.price) || 0), 0);
+        const meta = getCategoryMeta(cat);
+        return `
+          <button onclick="filterAndGo('collection', '${cat}', 'all')" class="text-left bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 hover:border-brand-400 dark:hover:border-brand-500 transition shadow-sm flex items-center gap-4">
+            <div class="w-11 h-11 rounded-xl ${meta.bg} ${meta.text} flex items-center justify-center shrink-0">
+              <i data-lucide="${meta.icon}" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-semibold truncate">${catLabels[cat]}</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">${list.length} article${list.length > 1 ? 's' : ''} • ${formatEuro(val)}</p>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          </button>
+        `;
+      }).join('');
+      document.getElementById('dashboard-categories').innerHTML = catsHtml;
+
+      // Helper for compact row
+      const renderMiniRow = (item) => {
+        const meta = getCategoryMeta(item.category);
+        return `
+          <div onclick="openItemModal('${item.id}')" class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer transition">
+            <div class="w-10 h-10 rounded-lg bg-gradient-to-br ${meta.gradient} text-white flex items-center justify-center shrink-0 overflow-hidden">
+              ${item.image ? `<img src="${escapeHtml(item.image)}" alt="" class="w-full h-full object-cover" onerror="this.remove()" />` : `<i data-lucide="${meta.icon}" class="w-4 h-4"></i>`}
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-semibold truncate">${escapeHtml(item.title)}</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(item.creator || item.sub || item.category)}</p>
+            </div>
+            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full ${getStatusBadgeClass(item.status)} shrink-0">${escapeHtml(item.status)}</span>
+          </div>
+        `;
+      };
+
+      document.getElementById('dashboard-in-progress').innerHTML = inProgressItems.length
+        ? inProgressItems.slice(0, 4).map(renderMiniRow).join('')
+        : '<p class="text-sm text-slate-400 py-4 text-center">Aucun article en cours pour le moment.</p>';
+
+      const recent = [...items].sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)).slice(0, 4);
+      document.getElementById('dashboard-recent').innerHTML = recent.length
+        ? recent.map(renderMiniRow).join('')
+        : '<p class="text-sm text-slate-400 py-4 text-center">Votre collection est vide.</p>';
+
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // RENDER: COLLECTION & WISHLIST
+    // =========================================================================
+    function setCategoryFilter(cat) {
+      currentCategoryFilter = cat;
+      renderCollectionView();
+    }
+
+    function setDisplayMode(mode) {
+      displayMode = mode;
+      renderCollectionView();
+    }
+
+    function renderCollectionView() {
+      const isWish = currentView === 'wishlist';
+      const search = document.getElementById('search-input').value.trim().toLowerCase();
+      const statusFilter = document.getElementById('filter-status').value;
+      const sort = document.getElementById('sort-select').value;
+
+      // Style active category pill
+      document.querySelectorAll('.cat-pill').forEach(pill => {
+        const active = pill.dataset.cat === currentCategoryFilter;
+        if (active) {
+          pill.className = 'cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 bg-brand-600 text-white shadow-sm';
+        } else {
+          pill.className = 'cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+        }
+      });
+
+      // Style display mode buttons
+      document.getElementById('btn-mode-grid').className = displayMode === 'grid'
+        ? 'p-2 rounded-lg transition bg-white dark:bg-slate-900 text-brand-600 shadow-sm'
+        : 'p-2 rounded-lg transition text-slate-500 hover:text-slate-800 dark:hover:text-slate-200';
+      document.getElementById('btn-mode-list').className = displayMode === 'list'
+        ? 'p-2 rounded-lg transition bg-white dark:bg-slate-900 text-brand-600 shadow-sm'
+        : 'p-2 rounded-lg transition text-slate-500 hover:text-slate-800 dark:hover:text-slate-200';
+
+      // Filter items
+      let filtered = items.filter(item => {
+        if (isWish && item.status !== "Liste d'envies") return false;
+        if (!isWish && item.status === "Liste d'envies") return false;
+        if (currentCategoryFilter !== 'all' && item.category !== currentCategoryFilter) return false;
+        if (!isWish && statusFilter !== 'all' && item.status !== statusFilter) return false;
+        if (search) {
+          const hay = `${item.title} ${item.creator} ${item.sub} ${item.notes} ${item.location}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      // Sort items
+      filtered.sort((a, b) => {
+        switch (sort) {
+          case 'title_asc': return a.title.localeCompare(b.title, 'fr');
+          case 'title_desc': return b.title.localeCompare(a.title, 'fr');
+          case 'rating_desc': return (b.rating || 0) - (a.rating || 0);
+          case 'price_desc': return (Number(b.price) || 0) - (Number(a.price) || 0);
+          case 'year_desc': return (Number(b.year) || 0) - (Number(a.year) || 0);
+          default: return (b.addedAt || 0) - (a.addedAt || 0);
+        }
+      });
+
+      document.getElementById('results-count').textContent = `${filtered.length} résultat${filtered.length > 1 ? 's' : ''}`;
+      const container = document.getElementById('items-container');
+
+      if (!filtered.length) {
+        container.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-12 text-center">
+            <i data-lucide="inbox" class="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto mb-3"></i>
+            <p class="font-semibold text-slate-700 dark:text-slate-300">Aucun article trouvé</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Essayez de modifier vos filtres ou ajoutez un nouvel article.</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      if (displayMode === 'grid') {
+        container.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">` +
+          filtered.map(item => {
+            const meta = getCategoryMeta(item.category);
+            return `
+              <div class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-md hover:border-brand-300 dark:hover:border-brand-700 transition flex flex-col">
+                <!-- Cover Visual -->
+                <div class="relative h-36 bg-gradient-to-br ${meta.gradient} flex items-center justify-center overflow-hidden">
+                  ${item.image
+                    ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover" onerror="this.style.display='none'" />`
+                    : `<i data-lucide="${meta.icon}" class="w-12 h-12 text-white/85"></i>`
+                  }
+                  <span class="absolute top-2.5 left-2.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-black/40 text-white backdrop-blur-sm">
+                    ${escapeHtml(item.sub || item.category)}
+                  </span>
+                  <button onclick="toggleWishlist('${item.id}')" title="${item.status === "Liste d'envies" ? 'Marquer comme possédé' : 'Déplacer vers la liste d’envies'}" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 dark:bg-slate-900/90 flex items-center justify-center shadow-sm hover:scale-105 transition">
+                    <i data-lucide="heart" class="w-4 h-4 ${item.status === "Liste d'envies" ? 'fill-rose-500 text-rose-500' : 'text-slate-500'}"></i>
+                  </button>
+                </div>
+
+                <!-- Card Body -->
+                <div class="p-4 flex-1 flex flex-col">
+                  <div class="flex items-start justify-between gap-2">
+                    <h3 class="font-bold text-sm leading-snug line-clamp-2">${escapeHtml(item.title)}</h3>
+                  </div>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">${escapeHtml(item.creator || '—')}${item.year ? ` • ${item.year}` : ''}</p>
+
+                  <div class="mt-3 flex items-center justify-between">
+                    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${getStatusBadgeClass(item.status)}">${escapeHtml(item.status)}</span>
+                    ${renderStars(item.rating)}
+                  </div>
+
+                  <div class="mt-auto pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                    <span class="text-sm font-bold text-slate-900 dark:text-slate-100">${item.price ? formatEuro(item.price) : '—'}</span>
+                    <div class="flex items-center gap-1">
+                      <button onclick="openItemModal('${item.id}')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-brand-600 transition" title="Modifier">
+                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                      </button>
+                      <button onclick="deleteItem('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/30 text-slate-500 hover:text-rose-600 transition" title="Supprimer">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('') + `</div>`;
+      } else {
+        // List / Table View
+        container.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-slate-500 dark:text-slate-400">
+                  <tr>
+                    <th class="px-4 py-3 font-semibold">Article</th>
+                    <th class="px-4 py-3 font-semibold">Catégorie</th>
+                    <th class="px-4 py-3 font-semibold">Statut</th>
+                    <th class="px-4 py-3 font-semibold">Note</th>
+                    <th class="px-4 py-3 font-semibold text-right">Valeur</th>
+                    <th class="px-4 py-3 font-semibold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                  ${filtered.map(item => {
+                    const meta = getCategoryMeta(item.category);
+                    return `
+                      <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                        <td class="px-4 py-3">
+                          <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-lg ${meta.bg} ${meta.text} flex items-center justify-center shrink-0">
+                              <i data-lucide="${meta.icon}" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                              <p class="font-semibold truncate max-w-xs">${escapeHtml(item.title)}</p>
+                              <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(item.creator || '')}${item.year ? ` • ${item.year}` : ''}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td class="px-4 py-3 text-xs font-medium text-slate-600 dark:text-slate-300">${escapeHtml(item.sub || item.category)}</td>
+                        <td class="px-4 py-3"><span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${getStatusBadgeClass(item.status)}">${escapeHtml(item.status)}</span></td>
+                        <td class="px-4 py-3">${renderStars(item.rating)}</td>
+                        <td class="px-4 py-3 text-right font-semibold">${item.price ? formatEuro(item.price) : '—'}</td>
+                        <td class="px-4 py-3 text-right">
+                          <div class="inline-flex items-center gap-1">
+                            <button onclick="toggleWishlist('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/30 transition" title="Basculer Liste d'envies">
+                              <i data-lucide="heart" class="w-4 h-4 ${item.status === "Liste d'envies" ? 'fill-rose-500 text-rose-500' : 'text-slate-400'}"></i>
+                            </button>
+                            <button onclick="openItemModal('${item.id}')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-brand-600 transition" title="Modifier">
+                              <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteItem('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/30 text-slate-500 hover:text-rose-600 transition" title="Supprimer">
+                              <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // CRUD OPERATIONS
+    // =========================================================================
+    function openItemModal(id = null, forceWishlist = false) {
+      const form = document.getElementById('item-form');
+      form.reset();
+      document.getElementById('item-id').value = '';
+
+      if (id) {
+        const item = items.find(i => i.id === id);
+        if (!item) return;
+        document.getElementById('modal-title').textContent = 'Modifier l’article';
+        document.getElementById('item-id').value = item.id;
+        document.getElementById('item-title').value = item.title || '';
+        document.getElementById('item-category').value = item.category || 'Livre';
+        document.getElementById('item-sub').value = item.sub || '';
+        document.getElementById('item-creator').value = item.creator || '';
+        document.getElementById('item-year').value = item.year || '';
+        document.getElementById('item-status').value = item.status || 'Possédé';
+        document.getElementById('item-condition').value = item.condition || 'Très bon';
+        document.getElementById('item-price').value = item.price ?? '';
+        document.getElementById('item-rating').value = item.rating || 0;
+        document.getElementById('item-location').value = item.location || '';
+        document.getElementById('item-image').value = item.image || '';
+        document.getElementById('item-isbn').value = item.isbn || '';
+        document.getElementById('item-external-id').value = item.externalId || '';
+        document.getElementById('item-last-synced').value = item.lastSyncedAt || '';
+        document.getElementById('item-notes').value = item.notes || '';
+      } else {
+        document.getElementById('modal-title').textContent = forceWishlist ? 'Ajouter à la liste d’envies' : 'Ajouter un article';
+        document.getElementById('item-status').value = forceWishlist ? "Liste d'envies" : 'Possédé';
+      }
+      document.getElementById('cover-candidates-box').classList.add('hidden');
+      document.getElementById('lookup-status-text').textContent = 'Saisie automatique (anti-rebond) active pour les livres et jeux vidéo.';
+      updateLookupButtonLabel();
+
+      const modal = document.getElementById('item-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeItemModal() {
+      const modal = document.getElementById('item-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveItem(e) {
+      e.preventDefault();
+      const id = document.getElementById('item-id').value;
+      const payload = {
+        title: document.getElementById('item-title').value.trim(),
+        category: document.getElementById('item-category').value,
+        sub: document.getElementById('item-sub').value.trim(),
+        creator: document.getElementById('item-creator').value.trim(),
+        year: document.getElementById('item-year').value ? Number(document.getElementById('item-year').value) : '',
+        status: document.getElementById('item-status').value,
+        condition: document.getElementById('item-condition').value,
+        price: document.getElementById('item-price').value ? Number(document.getElementById('item-price').value) : 0,
+        rating: Number(document.getElementById('item-rating').value) || 0,
+        location: document.getElementById('item-location').value.trim(),
+        image: document.getElementById('item-image').value.trim(),
+        isbn: document.getElementById('item-isbn').value.trim(),
+        externalId: document.getElementById('item-external-id').value.trim(),
+        lastSyncedAt: document.getElementById('item-last-synced').value.trim(),
+        notes: document.getElementById('item-notes').value.trim(),
+      };
+
+      if (id) {
+        const idx = items.findIndex(i => i.id === id);
+        if (idx !== -1) {
+          items[idx] = { ...items[idx], ...payload };
+          showToast('Article mis à jour !');
+        }
+      } else {
+        items.unshift({
+          id: 'item-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          ...payload,
+          addedAt: Date.now()
+        });
+        showToast('Article ajouté à votre collection !');
+      }
+
+      persistItems();
+      closeItemModal();
+      switchView(currentView);
+    }
+
+    function deleteItem(id) {
+      const idx = items.findIndex(i => i.id === id);
+      if (idx === -1) return;
+      const name = items[idx].title;
+      items.splice(idx, 1);
+      persistItems();
+      showToast(`"${name}" supprimé.`);
+      switchView(currentView);
+    }
+
+    function toggleWishlist(id) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+      if (item.status === "Liste d'envies") {
+        item.status = 'Possédé';
+        showToast(`"${item.title}" déplacé dans Ma Collection !`);
+      } else {
+        item.status = "Liste d'envies";
+        showToast(`"${item.title}" déplacé dans la Liste d'envies.`);
+      }
+      persistItems();
+      switchView(currentView);
+    }
+
+    // =========================================================================
+    // CHARTS (CHART.JS)
+    // =========================================================================
+    function renderCharts() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#cbd5e1' : '#334155';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(100, 116, 139, 0.12)';
+      const owned = items.filter(i => i.status !== "Liste d'envies");
+
+      const cats = ['Livre', 'Jeu vidéo', 'Objet de collection'];
+      const catCounts = cats.map(c => owned.filter(i => i.category === c).length);
+      const catValues = cats.map(c => owned.filter(i => i.category === c).reduce((s, i) => s + (Number(i.price) || 0), 0));
+
+      const statuses = ['Possédé', 'En cours', 'Terminé', 'Prêté', 'À vendre'];
+      const statusCounts = statuses.map(st => owned.filter(i => i.status === st).length);
+
+      // Destroy previous instances
+      Object.values(charts).forEach(ch => ch && ch.destroy());
+
+      charts.category = new Chart(document.getElementById('chart-category'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Livres', 'Jeux vidéo', 'Objets de collection'],
+          datasets: [{
+            data: catCounts,
+            backgroundColor: ['#6366f1', '#10b981', '#f59e0b'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { color: textColor } } }
+        }
+      });
+
+      charts.value = new Chart(document.getElementById('chart-value'), {
+        type: 'bar',
+        data: {
+          labels: ['Livres', 'Jeux vidéo', 'Objets de collection'],
+          datasets: [{
+            label: 'Valeur (€)',
+            data: catValues,
+            backgroundColor: ['#6366f1', '#10b981', '#f59e0b'],
+            borderRadius: 10
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { display: false } },
+            y: { ticks: { color: textColor }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      charts.status = new Chart(document.getElementById('chart-status'), {
+        type: 'bar',
+        data: {
+          labels: statuses,
+          datasets: [{
+            label: "Nombre d'articles",
+            data: statusCounts,
+            backgroundColor: ['#64748b', '#f59e0b', '#10b981', '#0ea5e9', '#f97316'],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { display: false } },
+            y: { ticks: { color: textColor, stepSize: 1 }, grid: { color: gridColor } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // EXPORT & IMPORT JSON
+    // =========================================================================
+    function exportData() {
+      const dataStr = JSON.stringify(items, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `macollection-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Sauvegarde JSON téléchargée !');
+    }
+
+    function triggerImport() {
+      document.getElementById('import-file-input').click();
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed)) throw new Error('Format invalide');
+          items = parsed;
+          persistItems();
+          showToast(`${items.length} article(s) importé(s) avec succès !`);
+          switchView(currentView);
+        } catch (err) {
+          showToast('Erreur : fichier JSON invalide.');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Start app
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+  <script>
+    if (
+      'serviceWorker' in navigator &&
+      (location.protocol === 'https:' || location.protocol === 'http:') &&
+      !location.href.startsWith('blob:')
+    ) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
