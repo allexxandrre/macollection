@@ -1098,6 +1098,13 @@
       if (titleInput && !titleInput.value.trim() && first.title) titleInput.value = first.title;
       if (creatorInput && !creatorInput.value.trim() && first.author) creatorInput.value = first.author;
       if (yearInput && !yearInput.value.trim() && first.year) yearInput.value = first.year;
+
+      badge.textContent = `${first.source}${result.fromCache ? ' • cache' : ''}`;
+      grid.innerHTML = result.candidates.map((c, idx) => `
+        <button type="button" onclick="selectCoverCandidate('${escapeHtml(c.coverUrl)}', '${escapeHtml(c.externalId || '')}')" class="group relative aspect-[3/4] rounded-lg overflow-hidden border-2 ${idx === 0 ? 'border-brand-500' : 'border-transparent hover:border-brand-400'} bg-slate-200 dark:bg-slate-700">
+          <img src="${escapeHtml(c.coverUrl)}" alt="${escapeHtml(c.title || '')}" class="w-full h-full object-cover" onerror="this.parentElement.remove()" />
+        </button>
+      `).join('');
       box.classList.remove('hidden');
       statusEl.textContent = `${result.candidates.length} visuel(s) trouvé(s)${result.fromCache ? ' (depuis le cache)' : ''}.`;
     }
