@@ -1,4 +1,4 @@
-const CACHE_NAME = 'macollection-v1.01';
+const CACHE_NAME = 'macollection-v1.02';
 const ASSETS = [
   './',
   './index.html',
