@@ -860,6 +860,7 @@
                 source: 'openlibrary',
                 externalId: doc.key || cleanIsbn,
                 title: doc.title || title,
+                author: Array.isArray(doc.author_name) ? doc.author_name[0] : (doc.author_name || ''),
                 year: doc.first_publish_year || '',
                 coverUrl
               });
@@ -885,6 +886,7 @@
                   source: 'googlebooks',
                   externalId: item.id || '',
                   title: info.title || title,
+                  author: Array.isArray(info.authors) ? info.authors[0] : '',
                   year: (info.publishedDate || '').slice(0, 4),
                   coverUrl: thumb
                 });
@@ -1089,13 +1091,13 @@
         document.getElementById('item-last-synced').value = new Date().toISOString();
         updateCoverPreview();
       }
-
-      badge.textContent = `${first.source}${result.fromCache ? ' • cache' : ''}`;
-      grid.innerHTML = result.candidates.map((c, idx) => `
-        <button type="button" onclick="selectCoverCandidate('${escapeHtml(c.coverUrl)}', '${escapeHtml(c.externalId || '')}')" class="group relative aspect-[3/4] rounded-lg overflow-hidden border-2 ${idx === 0 ? 'border-brand-500' : 'border-transparent hover:border-brand-400'} bg-slate-200 dark:bg-slate-700">
-          <img src="${escapeHtml(c.coverUrl)}" alt="${escapeHtml(c.title || '')}" class="w-full h-full object-cover" onerror="this.parentElement.remove()" />
-        </button>
-      `).join('');
+      // Auto-fill title, author and year when empty (great for barcode scan!)
+      const titleInput = document.getElementById('item-title');
+      const creatorInput = document.getElementById('item-creator');
+      const yearInput = document.getElementById('item-year');
+      if (titleInput && !titleInput.value.trim() && first.title) titleInput.value = first.title;
+      if (creatorInput && !creatorInput.value.trim() && first.author) creatorInput.value = first.author;
+      if (yearInput && !yearInput.value.trim() && first.year) yearInput.value = first.year;
       box.classList.remove('hidden');
       statusEl.textContent = `${result.candidates.length} visuel(s) trouvé(s)${result.fromCache ? ' (depuis le cache)' : ''}.`;
     }
@@ -1170,6 +1172,11 @@
             if (barcodes.length > 0) {
               const code = barcodes[0].rawValue;
               document.getElementById('item-isbn').value = code;
+              // Si c'est un code ISBN de livre (978 / 979), bascule automatiquement sur Livre
+              if (/^97[89]/.test(code)) {
+                document.getElementById('item-category').value = 'Livre';
+                updateLookupButtonLabel();
+              }
               closeBarcodeScanner();
               showToast(`Code scanné : ${code}`);
               lookupCoverForForm(false);
