@@ -914,6 +914,8 @@
             const data = await res.json();
             for (const item of (data.items || [])) {
               const info = item.volumeInfo || {};
+              const sale = item.saleInfo || {};
+              const priceAmount = sale.listPrice?.amount ?? sale.retailPrice?.amount ?? '';
               const thumb = (info.imageLinks?.thumbnail || info.imageLinks?.smallThumbnail || '').replace(/^http:/, 'https:');
               candidates.push({
                 source: 'googlebooks',
@@ -921,6 +923,7 @@
                 title: info.title || title,
                 author: Array.isArray(info.authors) ? info.authors[0] : '',
                 year: (info.publishedDate || '').slice(0, 4),
+                price: priceAmount,
                 coverUrl: thumb || (cleanIsbn ? `https://covers.openlibrary.org/b/isbn/${cleanIsbn}-L.jpg` : '')
               });
             }
@@ -1123,13 +1126,18 @@
         document.getElementById('item-last-synced').value = new Date().toISOString();
         updateCoverPreview();
       }
-      // Auto-fill title, author and year when empty (great for barcode scan!)
+      // Auto-fill title, author, year and price when empty (great for barcode scan!)
       const titleInput = document.getElementById('item-title');
       const creatorInput = document.getElementById('item-creator');
       const yearInput = document.getElementById('item-year');
+      const priceInput = document.getElementById('item-price');
       if (titleInput && !titleInput.value.trim() && first.title) titleInput.value = first.title;
       if (creatorInput && !creatorInput.value.trim() && first.author) creatorInput.value = first.author;
       if (yearInput && !yearInput.value.trim() && first.year) yearInput.value = first.year;
+      if (priceInput && !priceInput.value.trim() && first.price) {
+        priceInput.value = Number(first.price).toFixed(2);
+        updateProfitHint();
+      }
 
       badge.textContent = `${first.source}${result.fromCache ? ' • cache' : ''}`;
       grid.innerHTML = result.candidates.filter(c => c.coverUrl).map((c, idx) => `
