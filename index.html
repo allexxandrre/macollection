@@ -46,6 +46,18 @@
   </script>
 
   <style>
+    /* Theme Accent CSS Variables (updated dynamically by JS) */
+    :root {
+      --brand-50: #eef2ff;
+      --brand-100: #e0e7ff;
+      --brand-300: #a5b4fc;
+      --brand-400: #818cf8;
+      --brand-500: #6366f1;
+      --brand-600: #4f46e5;
+      --brand-700: '#4338ca';
+      --brand-gradient-to: #9333ea;
+    }
+
     /* Custom scrollbar for clean UI */
     ::-webkit-scrollbar {
       width: 6px;
@@ -62,13 +74,34 @@
       background: rgba(100, 116, 139, 0.55);
     }
 
-    /* Smooth animations */
+    /* Smooth animations (can be disabled via Settings) */
     .fade-in {
       animation: fadeIn 0.25s ease-out forwards;
     }
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
+    }
+
+    html.no-animations *,
+    html.no-animations *::before,
+    html.no-animations *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    /* Dynamic brand accent helpers */
+    .bg-brand-50 { background-color: var(--brand-50) !important; }
+    .bg-brand-100 { background-color: var(--brand-100) !important; }
+    .bg-brand-500 { background-color: var(--brand-500) !important; }
+    .bg-brand-600 { background-color: var(--brand-600) !important; }
+    .hover\:bg-brand-700:hover { background-color: var(--brand-700) !important; }
+    .text-brand-400 { color: var(--brand-400) !important; }
+    .text-brand-500 { color: var(--brand-500) !important; }
+    .text-brand-600 { color: var(--brand-600) !important; }
+    .text-brand-700 { color: var(--brand-700) !important; }
+    .brand-hero {
+      background: linear-gradient(135deg, var(--brand-600), var(--brand-gradient-to));
     }
 
     /* Line clamp helpers */
@@ -91,12 +124,12 @@
   <!-- App Container -->
   <div class="flex flex-col lg:flex-row min-h-screen">
 
-    <!-- Sidebar (Desktop) & Top Bar (Mobile) -->
-    <aside class="lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 z-30 bg-white dark:bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 flex flex-col">
+    <!-- Sidebar (Right on Desktop) & Top Bar (Mobile) -->
+    <aside class="lg:w-64 lg:fixed lg:inset-y-0 lg:right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b lg:border-b-0 lg:border-l border-slate-200 dark:border-slate-800 flex flex-col">
       <!-- Logo & Mobile Menu Toggle -->
       <div class="flex items-center justify-between px-5 py-4 lg:py-6">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
+          <div class="w-10 h-10 rounded-xl brand-hero flex items-center justify-center text-white shadow-md">
             <i data-lucide="layers" class="w-5 h-5"></i>
           </div>
           <div>
@@ -105,18 +138,18 @@
           </div>
         </div>
         <div class="flex items-center gap-2 lg:hidden">
+          <button onclick="openSettingsModal()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Paramètres & Apparence">
+            <i data-lucide="settings" class="w-5 h-5"></i>
+          </button>
           <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Changer le thème">
             <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
             <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
           </button>
-          <button onclick="openItemModal()" class="p-2.5 rounded-xl bg-brand-600 text-white hover:bg-brand-700 transition shadow-sm" title="Ajouter un article">
-            <i data-lucide="plus" class="w-5 h-5"></i>
-          </button>
         </div>
       </div>
 
-      <!-- Navigation Links -->
-      <nav class="flex lg:flex-col overflow-x-auto lg:overflow-visible px-3 pb-3 lg:pb-0 lg:px-4 gap-1.5 lg:gap-1 flex-1">
+      <!-- Navigation Links (Desktop Sidebar) -->
+      <nav class="hidden lg:flex flex-col px-4 gap-1 flex-1">
         <button onclick="switchView('dashboard')" data-nav="dashboard" class="nav-btn flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all">
           <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
           <span>Tableau de bord</span>
@@ -139,14 +172,14 @@
 
       <!-- Bottom Actions (Desktop) -->
       <div class="hidden lg:flex flex-col gap-2 p-4 border-t border-slate-200 dark:border-slate-800">
-        <button onclick="openItemModal()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm shadow-brand-600/20 transition">
+        <button onclick="openItemModal()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition">
           <i data-lucide="plus" class="w-4 h-4"></i>
           <span>Ajouter un article</span>
         </button>
         <div class="flex items-center gap-2 mt-1">
           <button onclick="toggleTheme()" class="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-medium transition">
             <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
-            <i data-lucide="moon" class="w-4 h-4 block dark:hidden text-indigo-500"></i>
+            <i data-lucide="moon" class="w-4 h-4 block dark:hidden text-brand-500"></i>
             <span class="dark:hidden">Mode sombre</span>
             <span class="hidden dark:inline">Mode clair</span>
           </button>
@@ -161,10 +194,10 @@
             <span>Importer</span>
           </button>
         </div>
-        <button onclick="openSettingsModal()" class="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition">
-          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-brand-500"></i>
-          <span>API, Cache & Sync</span>
-          <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-emerald-500" title="Local / BroadcastChannel actif"></span>
+        <button onclick="openSettingsModal()" class="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition">
+          <i data-lucide="settings" class="w-4 h-4 text-brand-500"></i>
+          <span>Paramètres & Thèmes</span>
+          <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 ml-auto" title="Local / BroadcastChannel actif"></span>
         </button>
       </div>
     </aside>
@@ -172,25 +205,27 @@
     <!-- Hidden file input for JSON import -->
     <input type="file" id="import-file-input" accept="application/json,.json" class="hidden" onchange="importData(event)" />
 
-    <!-- Main Content Area -->
-    <main class="flex-1 lg:pl-64 min-w-0">
+    <!-- Main Content Area (adjusted for right sidebar on desktop + bottom bar on mobile) -->
+    <main class="flex-1 lg:pr-64 pb-24 lg:pb-8 min-w-0">
       <div class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
 
         <!-- VIEW: DASHBOARD -->
         <section id="view-dashboard" class="view-section fade-in space-y-6">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <!-- Modern Hero Banner -->
+          <div class="brand-hero rounded-3xl p-6 sm:p-8 text-white shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Tableau de bord</h2>
-              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Aperçu global de votre bibliothèque et de vos trésors.</p>
+              <p class="text-xs font-semibold uppercase tracking-wider text-white/80 mb-1">Bienvenue dans votre espace</p>
+              <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Tableau de bord</h2>
+              <p class="text-sm text-white/85 mt-1">Aperçu global de votre bibliothèque et de vos trésors.</p>
             </div>
-            <div class="flex items-center gap-2">
-              <button onclick="exportData()" class="lg:hidden flex items-center gap-1.5 py-2 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium">
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="exportData()" class="lg:hidden flex items-center gap-1.5 py-2 px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-medium backdrop-blur-sm transition">
                 <i data-lucide="download" class="w-3.5 h-3.5"></i> Exporter
               </button>
-              <button onclick="triggerImport()" class="lg:hidden flex items-center gap-1.5 py-2 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium">
+              <button onclick="triggerImport()" class="lg:hidden flex items-center gap-1.5 py-2 px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-medium backdrop-blur-sm transition">
                 <i data-lucide="upload" class="w-3.5 h-3.5"></i> Importer
               </button>
-              <button onclick="openItemModal()" class="hidden sm:flex items-center gap-2 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition">
+              <button onclick="openItemModal()" class="flex items-center gap-2 py-2.5 px-4 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-sm font-bold shadow-sm transition">
                 <i data-lucide="plus" class="w-4 h-4"></i> Nouvel article
               </button>
             </div>
@@ -376,6 +411,33 @@
       </div>
     </main>
   </div>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 pb-safe">
+    <div class="flex items-center justify-around h-16">
+      <button onclick="switchView('dashboard')" data-mobile-nav="dashboard" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 flex-1 py-1 text-[10px] font-semibold transition">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+        <span>Accueil</span>
+      </button>
+      <button onclick="switchView('collection')" data-mobile-nav="collection" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 flex-1 py-1 text-[10px] font-semibold transition">
+        <i data-lucide="library" class="w-5 h-5"></i>
+        <span>Collection</span>
+      </button>
+      <div class="flex items-center justify-center px-2 -mt-6">
+        <button onclick="openItemModal(null, currentView === 'wishlist')" class="w-14 h-14 rounded-2xl brand-hero text-white shadow-lg flex items-center justify-center active:scale-95 transition" title="Ajouter un article">
+          <i data-lucide="plus" class="w-7 h-7"></i>
+        </button>
+      </div>
+      <button onclick="switchView('wishlist')" data-mobile-nav="wishlist" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 flex-1 py-1 text-[10px] font-semibold transition">
+        <i data-lucide="heart" class="w-5 h-5"></i>
+        <span>Envies</span>
+      </button>
+      <button onclick="switchView('stats')" data-mobile-nav="stats" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 flex-1 py-1 text-[10px] font-semibold transition">
+        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+        <span>Stats</span>
+      </button>
+    </div>
+  </nav>
 
   <!-- MODAL: ADD / EDIT ITEM -->
   <div id="item-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 modal-backdrop">
@@ -579,14 +641,66 @@
     <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl fade-in">
       <div class="sticky top-0 z-10 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 py-4 flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <i data-lucide="sliders-horizontal" class="w-5 h-5 text-brand-500"></i>
-          <h3 class="text-lg font-bold">Paramètres API, Cache & Sync</h3>
+          <i data-lucide="settings" class="w-5 h-5 text-brand-500"></i>
+          <h3 class="text-lg font-bold">Paramètres & Apparence</h3>
         </div>
         <button type="button" onclick="closeSettingsModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <form onsubmit="saveSettings(event)" class="p-6 space-y-4">
+      <form onsubmit="saveSettings(event)" class="p-6 space-y-5">
+        <!-- Apparence & Personnalisation -->
+        <div class="space-y-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Apparence & Personnalisation</p>
+
+          <!-- Light / Dark Toggle -->
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <div>
+              <p class="text-sm font-semibold">Thème Clair / Sombre</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Basculez entre le mode jour et nuit.</p>
+            </div>
+            <button type="button" onclick="toggleTheme()" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="sun" class="w-3.5 h-3.5 hidden dark:block text-amber-400"></i>
+              <i data-lucide="moon" class="w-3.5 h-3.5 block dark:hidden text-brand-500"></i>
+              <span class="dark:hidden">Sombre</span>
+              <span class="hidden dark:inline">Clair</span>
+            </button>
+          </div>
+
+          <!-- Color Palettes -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">Couleur d'accent</label>
+            <div class="grid grid-cols-4 gap-2" id="palette-selector">
+              <button type="button" onclick="setColorPalette('indigo')" data-palette="indigo" class="palette-btn flex flex-col items-center gap-1.5 p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 hover:border-indigo-400 transition">
+                <span class="w-6 h-6 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 shadow-sm"></span>
+                <span class="text-[11px] font-semibold">Indigo</span>
+              </button>
+              <button type="button" onclick="setColorPalette('emerald')" data-palette="emerald" class="palette-btn flex flex-col items-center gap-1.5 p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 hover:border-emerald-400 transition">
+                <span class="w-6 h-6 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 shadow-sm"></span>
+                <span class="text-[11px] font-semibold">Émeraude</span>
+              </button>
+              <button type="button" onclick="setColorPalette('amber')" data-palette="amber" class="palette-btn flex flex-col items-center gap-1.5 p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 hover:border-amber-400 transition">
+                <span class="w-6 h-6 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 shadow-sm"></span>
+                <span class="text-[11px] font-semibold">Ambre</span>
+              </button>
+              <button type="button" onclick="setColorPalette('rose')" data-palette="rose" class="palette-btn flex flex-col items-center gap-1.5 p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 hover:border-rose-400 transition">
+                <span class="w-6 h-6 rounded-full bg-gradient-to-br from-rose-500 to-pink-600 shadow-sm"></span>
+                <span class="text-[11px] font-semibold">Rose</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Micro-animations Toggle -->
+          <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 cursor-pointer">
+            <div>
+              <p class="text-sm font-semibold">Micro-animations</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Transitions fluides, zooms de jaquettes et apparitions.</p>
+            </div>
+            <input type="checkbox" id="setting-animations" checked onchange="toggleAnimations(this.checked)" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500" />
+          </label>
+        </div>
+
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">API, Cache & Synchronisation</p>
         <div>
           <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">URL Backend PocketBase (optionnel)</label>
           <input type="url" id="setting-pb-url" placeholder="http://localhost:8090" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
@@ -719,7 +833,7 @@
   </div>
 
   <!-- TOAST NOTIFICATION -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xl text-sm font-medium fade-in">
+  <div id="toast" class="fixed bottom-20 lg:bottom-5 left-5 lg:left-auto lg:right-72 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xl text-sm font-medium fade-in">
     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
     <span id="toast-message">Action effectuée</span>
   </div>
@@ -738,8 +852,54 @@
       pbUrl: '',
       pbRealtime: false,
       rawgApiKey: '',
-      cacheTtlDays: 30
+      cacheTtlDays: 30,
+      colorPalette: 'indigo',
+      animationsEnabled: true
     };
+
+    const COLOR_PALETTES = {
+      indigo: { 50: '#eef2ff', 100: '#e0e7ff', 300: '#a5b4fc', 400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca', to: '#9333ea' },
+      emerald: { 50: '#ecfdf5', 100: '#d1fae5', 300: '#6ee7b7', 400: '#34d399', 500: '#10b981', 600: '#059669', 700: '#047857', to: '#0d9488' },
+      amber: { 50: '#fffbeb', 100: '#fef3c7', 300: '#fcd34d', 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706', 700: '#b45309', to: '#ea580c' },
+      rose: { 50: '#fff1f2', 100: '#ffe4e6', 300: '#fda4af', 400: '#fb7185', 500: '#f43f5e', 600: '#e11d48', 700: '#be123c', to: '#db2777' }
+    };
+
+    function applyColorPalette(name) {
+      const p = COLOR_PALETTES[name] || COLOR_PALETTES.indigo;
+      const root = document.documentElement.style;
+      root.setProperty('--brand-50', p[50]);
+      root.setProperty('--brand-100', p[100]);
+      root.setProperty('--brand-300', p[300]);
+      root.setProperty('--brand-400', p[400]);
+      root.setProperty('--brand-500', p[500]);
+      root.setProperty('--brand-600', p[600]);
+      root.setProperty('--brand-700', p[700]);
+      root.setProperty('--brand-gradient-to', p.to);
+
+      document.querySelectorAll('.palette-btn').forEach(btn => {
+        const active = btn.dataset.palette === name;
+        btn.classList.toggle('border-brand-500', active);
+        btn.classList.toggle('bg-brand-50', active);
+        btn.classList.toggle('border-slate-200', !active);
+      });
+    }
+
+    function setColorPalette(name) {
+      settings.colorPalette = name;
+      saveSettingsToStorage();
+      applyColorPalette(name);
+      showToast('Palette de couleurs appliquée !');
+    }
+
+    function applyAnimationsPreference(enabled) {
+      document.documentElement.classList.toggle('no-animations', enabled === false);
+    }
+
+    function toggleAnimations(enabled) {
+      settings.animationsEnabled = !!enabled;
+      saveSettingsToStorage();
+      applyAnimationsPreference(settings.animationsEnabled);
+    }
 
     const DEFAULT_ITEMS = [];
 
@@ -802,7 +962,7 @@
       const dot = document.getElementById('sync-status-dot');
       const baseUrl = (settings.pbUrl || '').trim().replace(/\/+$/, '');
       if (!settings.pbRealtime || !baseUrl) {
-        if (dot) { dot.className = 'w-2 h-2 rounded-full bg-emerald-500'; dot.title = 'Local + BroadcastChannel actif'; }
+        if (dot) { dot.className = 'w-2 h-2 rounded-full bg-emerald-500 ml-auto'; dot.title = 'Local + BroadcastChannel actif'; }
         return;
       }
       try {
@@ -815,7 +975,7 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ clientId: TAB_ID, subscriptions: ['items'] })
           }).catch(() => {});
-          if (dot) { dot.className = 'w-2 h-2 rounded-full bg-sky-500 animate-pulse'; dot.title = 'PocketBase SSE connecté'; }
+          if (dot) { dot.className = 'w-2 h-2 rounded-full bg-sky-500 animate-pulse ml-auto'; dot.title = 'PocketBase SSE connecté'; }
         });
         es.addEventListener('items', (evt) => {
           try {
@@ -835,7 +995,7 @@
           } catch (_) {}
         });
         es.onerror = () => {
-          if (dot) { dot.className = 'w-2 h-2 rounded-full bg-amber-500'; dot.title = 'Repli local (PocketBase indisponible)'; }
+          if (dot) { dot.className = 'w-2 h-2 rounded-full bg-amber-500 ml-auto'; dot.title = 'Repli local (PocketBase indisponible)'; }
         };
       } catch (_) {}
     }
@@ -1253,7 +1413,9 @@
       document.getElementById('setting-pb-realtime').checked = !!settings.pbRealtime;
       document.getElementById('setting-rawg-key').value = settings.rawgApiKey || '';
       document.getElementById('setting-cache-ttl').value = settings.cacheTtlDays || 30;
+      document.getElementById('setting-animations').checked = settings.animationsEnabled !== false;
       document.getElementById('cache-entries-count').textContent = Object.keys(coverCache).length;
+      applyColorPalette(settings.colorPalette || 'indigo');
       const m = document.getElementById('settings-modal');
       m.classList.remove('hidden');
       m.classList.add('flex');
@@ -1406,6 +1568,8 @@
     // =========================================================================
     function init() {
       loadSettingsAndCache();
+      applyColorPalette(settings.colorPalette || 'indigo');
+      applyAnimationsPreference(settings.animationsEnabled !== false);
       initSyncChannels();
 
       ['item-title', 'item-creator', 'item-isbn'].forEach(id => {
@@ -1478,6 +1642,15 @@
           btn.className = 'nav-btn flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300';
         } else {
           btn.className = 'nav-btn flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70';
+        }
+      });
+
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const isActive = btn.dataset.mobileNav === view;
+        if (isActive) {
+          btn.className = 'mobile-nav-btn flex flex-col items-center justify-center gap-1 flex-1 py-1 text-[10px] font-bold text-brand-600 dark:text-brand-400 transition';
+        } else {
+          btn.className = 'mobile-nav-btn flex flex-col items-center justify-center gap-1 flex-1 py-1 text-[10px] font-medium text-slate-500 dark:text-slate-400 transition';
         }
       });
 
@@ -1588,7 +1761,7 @@
           <div>
             <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Valeur estimée</p>
             <p class="text-3xl font-bold mt-1">${formatEuro(totalValue)}</p>
-            ${hasPurchase ? `<p class="text-[11px] font-medium mt-1 ${diff >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">Achat : ${formatEuro(totalPurchase)} (${diff >= 0 ? '+' : ''}${formatEuro(diff)})</p>` : ''}
+            ${hasPurchase ? `<p class="text-[11px] font-medium mt-1 text-slate-500 dark:text-slate-400">Achat : ${formatEuro(totalPurchase)} • <span class="${diff >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'} font-semibold">${diff >= 0 ? '+' : ''}${formatEuro(diff)}</span></p>` : ''}
           </div>
           <div class="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
             <i data-lucide="wallet" class="w-6 h-6"></i>
@@ -1733,17 +1906,17 @@
       }
 
       if (displayMode === 'grid') {
-        container.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">` +
+        container.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">` +
           filtered.map(item => {
             const meta = getCategoryMeta(item.category);
             return `
-              <div class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-md hover:border-brand-300 dark:hover:border-brand-700 transition flex flex-col">
-                <div class="relative h-36 bg-gradient-to-br ${meta.gradient} flex items-center justify-center overflow-hidden">
+              <div class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-lg hover:border-brand-300 dark:hover:border-brand-700 transition flex flex-col">
+                <div class="relative aspect-[2/3] bg-gradient-to-br ${meta.gradient} flex items-center justify-center overflow-hidden">
                   ${item.image
-                    ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover" onerror="this.style.display='none'" />`
+                    ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.style.display='none'" />`
                     : `<i data-lucide="${meta.icon}" class="w-12 h-12 text-white/85"></i>`
                   }
-                  <span class="absolute top-2.5 left-2.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-black/40 text-white backdrop-blur-sm">
+                  <span class="absolute top-2.5 left-2.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-black/50 text-white backdrop-blur-sm">
                     ${escapeHtml(item.sub || item.category)}
                   </span>
                   <button onclick="toggleWishlist('${item.id}')" title="${item.status === "Liste d'envies" ? 'Marquer comme possédé' : 'Déplacer vers la liste d’envies'}" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 dark:bg-slate-900/90 flex items-center justify-center shadow-sm hover:scale-105 transition">
@@ -1751,25 +1924,25 @@
                   </button>
                 </div>
 
-                <div class="p-4 flex-1 flex flex-col">
+                <div class="p-3.5 flex-1 flex flex-col">
                   <div class="flex items-start justify-between gap-2">
                     <h3 class="font-bold text-sm leading-snug line-clamp-2">${escapeHtml(item.title)}</h3>
                   </div>
                   <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">${escapeHtml(item.creator || '—')}${item.year ? ` • ${item.year}` : ''}</p>
 
-                  <div class="mt-3 flex items-center justify-between">
-                    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${getStatusBadgeClass(item.status)}">${escapeHtml(item.status)}</span>
+                  <div class="mt-2.5 flex items-center justify-between gap-1">
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${getStatusBadgeClass(item.status)} truncate">${escapeHtml(item.status)}</span>
                     ${renderStars(item.rating)}
                   </div>
 
-                  <div class="mt-auto pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                  <div class="mt-auto pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                     <span class="text-sm font-bold text-slate-900 dark:text-slate-100">${item.price ? formatEuro(item.price) : '—'}</span>
-                    <div class="flex items-center gap-1">
+                    <div class="flex items-center gap-0.5">
                       <button onclick="openItemModal('${item.id}')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-brand-600 transition" title="Modifier">
-                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                       </button>
                       <button onclick="deleteItem('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/30 text-slate-500 hover:text-rose-600 transition" title="Supprimer">
-                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                       </button>
                     </div>
                   </div>
