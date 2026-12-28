@@ -1,4 +1,3 @@
-[readme_github_macollection.md](https://github.com/user-attachments/files/36938493/readme_github_macollection.md)
 # 📚 MaCollection
 
 Application web progressive (**PWA**) permettant de gérer, organiser et suivre facilement sa collection personnelle depuis son téléphone ou son ordinateur.
