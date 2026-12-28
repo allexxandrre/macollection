@@ -141,6 +141,9 @@
                 <p class="text-sm text-brand-100 mt-1">Aperçu global de vos livres, jeux vidéo, CD, vinyles, DVD et objets collector.</p>
               </div>
               <div class="flex items-center gap-2 flex-wrap">
+                <button onclick="pickRandomItem()" class="flex items-center gap-2 py-2.5 px-4 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white text-sm font-semibold transition" title="Choisir un article au hasard">
+                  <i data-lucide="dices" class="w-4 h-4"></i> Tirage au sort
+                </button>
                 <button onclick="openBulkAddModal()" class="flex items-center gap-2 py-2.5 px-4 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white text-sm font-semibold transition">
                   <i data-lucide="scan-barcode" class="w-4 h-4"></i> Ajout multiple
                 </button>
@@ -151,6 +154,9 @@
             </div>
             <div class="absolute -right-10 -bottom-12 w-48 h-48 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
           </div>
+
+          <!-- Alerts Banner (Overdue loans & Backup reminder) -->
+          <div id="dashboard-alerts" class="space-y-2 hidden"></div>
 
           <!-- Summary KPI Cards -->
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" id="dashboard-kpis"></div>
@@ -260,6 +266,9 @@
               <button onclick="setCategoryFilter('DVD')" data-cat="DVD" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5"><i data-lucide="clapperboard" class="w-3.5 h-3.5"></i> DVD</button>
               <button onclick="setCategoryFilter('LEGO')" data-cat="LEGO" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5"><i data-lucide="blocks" class="w-3.5 h-3.5"></i> LEGO</button>
               <button onclick="setCategoryFilter('Objet de collection')" data-cat="Objet de collection" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5"><i data-lucide="gem" class="w-3.5 h-3.5"></i> Objets de collection</button>
+              <button onclick="toggleDuplicatesFilter()" id="btn-filter-duplicates" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-100 dark:hover:bg-amber-900/30" title="Afficher uniquement les doublons (même titre ou ISBN)">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Doublons
+              </button>
               <span id="results-count" class="ml-auto text-xs text-slate-500 dark:text-slate-400 font-medium">0 résultat</span>
             </div>
           </div>
@@ -272,10 +281,13 @@
         <section id="view-stats" class="view-section hidden fade-in space-y-6">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Statistiques & Sauvegarde</h2>
-              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Analysez la valeur et la répartition de votre collection.</p>
+              <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Statistiques</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Analyse visuelle de votre collection et de sa valeur.</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <button onclick="exportCSV()" class="flex items-center gap-2 py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium transition shadow-sm">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-sky-500"></i> Exporter CSV
+              </button>
               <button onclick="exportData()" class="flex items-center gap-2 py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium transition shadow-sm">
                 <i data-lucide="download" class="w-4 h-4 text-brand-500"></i> Exporter JSON
               </button>
@@ -424,7 +436,7 @@
 
           <div>
             <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Statut</label>
-            <select id="item-status" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+            <select id="item-status" onchange="toggleLoanFields()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40">
               <option value="Possédé">Possédé</option>
               <option value="En cours">En cours</option>
               <option value="Terminé">Terminé</option>
@@ -442,6 +454,28 @@
               <option value="Bon">Bon</option>
               <option value="Correct">Correct</option>
             </select>
+          </div>
+
+          <!-- Loan Fields (only visible when status === 'Prêté') -->
+          <div id="loan-fields-box" class="sm:col-span-2 hidden grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 rounded-xl bg-sky-50 dark:bg-sky-900/20 border border-sky-200 dark:border-sky-800">
+            <div>
+              <label class="block text-xs font-semibold text-sky-800 dark:text-sky-300 mb-1.5">Prêté à</label>
+              <input type="text" id="item-loaned-to" placeholder="Ex: Marie, Thomas..." class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/40" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-sky-800 dark:text-sky-300 mb-1.5">Date du prêt</label>
+              <input type="date" id="item-loaned-date" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/40" />
+            </div>
+          </div>
+
+          <!-- Series / Volume -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Série / Gamme (optionnel)</label>
+            <input type="text" id="item-series" placeholder="Ex: Dune, Star Wars, Naruto..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Tome / Progression</label>
+            <input type="text" id="item-volume" placeholder="Ex: 3/5, #12..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
           </div>
 
           <!-- Prix d'achat & Valeur estimée + Plus-value -->
@@ -800,6 +834,7 @@
     const THEME_KEY = 'ma_collection_theme';
     const CACHE_KEY = 'macollection_cover_cache_v1';
     const SETTINGS_KEY = 'macollection_settings_v1';
+    const LAST_BACKUP_KEY = 'macollection_last_backup_at';
     const CHANNEL_NAME = 'macollection_sync';
 
     const PALETTES = {
@@ -821,6 +856,7 @@
     let items = [];
     let currentView = 'dashboard';
     let currentCategoryFilter = 'all';
+    let showDuplicatesOnly = false;
     let displayMode = 'grid';
     let charts = {};
     let settings = { ...DEFAULT_SETTINGS };
@@ -1245,12 +1281,8 @@
       const grid = document.getElementById('cover-candidates-grid');
       const badge = document.getElementById('cover-source-badge');
 
-      if (cat !== 'Livre' && cat !== 'Jeu vidéo') {
-        if (!isAutoDebounce) statusEl.textContent = 'Recherche auto disponible pour Livres et Jeux vidéo.';
-        return;
-      }
       if (!title && !isbn) {
-        if (!isAutoDebounce) statusEl.textContent = 'Saisissez un titre ou un ISBN avant de lancer la recherche.';
+        if (!isAutoDebounce) statusEl.textContent = 'Saisissez un titre ou un code-barres / ISBN avant de lancer la recherche.';
         return;
       }
 
@@ -1841,6 +1873,40 @@
       const inProgressItems = ownedItems.filter(i => i.status === 'En cours');
       const wishCount = items.filter(i => i.status === "Liste d'envies").length;
 
+      // Alerts: overdue loans (>30 days) & backup reminder (>30 days)
+      const alertsEl = document.getElementById('dashboard-alerts');
+      if (alertsEl) {
+        const alertHtml = [];
+        const overdueLoans = ownedItems.filter(i => {
+          if (i.status !== 'Prêté' || !i.loanedDate) return false;
+          const days = (Date.now() - new Date(i.loanedDate).getTime()) / 86400000;
+          return days >= 30;
+        });
+        if (overdueLoans.length) {
+          alertHtml.push(`
+            <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-sky-50 dark:bg-sky-900/20 border border-sky-200 dark:border-sky-800 text-xs text-sky-900 dark:text-sky-200">
+              <div class="flex items-center gap-2"><i data-lucide="clock-alert" class="w-4 h-4 text-sky-500 shrink-0"></i><span><b>${overdueLoans.length}</b> article(s) prêté(s) depuis plus de 30 jours.</span></div>
+              <button onclick="filterAndGo('collection', 'all', 'Prêté')" class="font-bold underline shrink-0">Voir</button>
+            </div>
+          `);
+        }
+        const lastBackup = Number(localStorage.getItem(LAST_BACKUP_KEY) || 0);
+        if (items.length > 0 && (!lastBackup || (Date.now() - lastBackup) > 30 * 86400000)) {
+          alertHtml.push(`
+            <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200">
+              <div class="flex items-center gap-2"><i data-lucide="shield-alert" class="w-4 h-4 text-amber-500 shrink-0"></i><span>Pensez à sauvegarder votre collection (aucun export récent).</span></div>
+              <button onclick="exportData()" class="font-bold underline shrink-0">Exporter JSON</button>
+            </div>
+          `);
+        }
+        if (alertHtml.length) {
+          alertsEl.innerHTML = alertHtml.join('');
+          alertsEl.classList.remove('hidden');
+        } else {
+          alertsEl.classList.add('hidden');
+        }
+      }
+
       document.getElementById('dashboard-kpis').innerHTML = `
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex items-center justify-between">
           <div>
@@ -1921,6 +1987,21 @@
 
     function setCategoryFilter(cat) { currentCategoryFilter = cat; renderCollectionView(); }
     function setDisplayMode(mode) { displayMode = mode; renderCollectionView(); }
+    function toggleDuplicatesFilter() { showDuplicatesOnly = !showDuplicatesOnly; renderCollectionView(); }
+
+    function toggleLoanFields() {
+      const status = document.getElementById('item-status')?.value;
+      const box = document.getElementById('loan-fields-box');
+      if (box) box.classList.toggle('hidden', status !== 'Prêté');
+    }
+
+    function pickRandomItem() {
+      const pool = items.filter(i => i.status !== "Liste d'envies" && i.status !== 'Terminé');
+      if (!pool.length) { showToast('Aucun article disponible pour le tirage au sort.'); return; }
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      showToast(`Suggestion : ${pick.title}`);
+      openItemModal(pick.id);
+    }
 
     function renderCollectionView() {
       const isWish = currentView === 'wishlist';
@@ -1947,14 +2028,36 @@
           ? 'p-2 rounded-lg transition bg-white dark:bg-slate-900 text-brand-600 shadow-sm'
           : 'p-2 rounded-lg transition text-slate-500';
       }
+      const btnDup = document.getElementById('btn-filter-duplicates');
+      if (btnDup) {
+        btnDup.className = showDuplicatesOnly
+          ? 'px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 bg-amber-500 text-white shadow-sm'
+          : 'px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-100 dark:hover:bg-amber-900/30';
+      }
+
+      // Compute duplicate keys (title or ISBN)
+      const dupCounts = {};
+      if (showDuplicatesOnly) {
+        items.forEach(i => {
+          const tk = (i.title || '').trim().toLowerCase();
+          if (tk) dupCounts['t:' + tk] = (dupCounts['t:' + tk] || 0) + 1;
+          const ik = (i.isbn || '').replace(/[^0-9Xx]/g, '').toLowerCase();
+          if (ik) dupCounts['i:' + ik] = (dupCounts['i:' + ik] || 0) + 1;
+        });
+      }
 
       let filtered = items.filter(item => {
         if (isWish && item.status !== "Liste d'envies") return false;
         if (!isWish && item.status === "Liste d'envies") return false;
         if (currentCategoryFilter !== 'all' && item.category !== currentCategoryFilter) return false;
         if (!isWish && statusFilter !== 'all' && item.status !== statusFilter) return false;
+        if (showDuplicatesOnly) {
+          const tk = (item.title || '').trim().toLowerCase();
+          const ik = (item.isbn || '').replace(/[^0-9Xx]/g, '').toLowerCase();
+          if (!((tk && dupCounts['t:' + tk] > 1) || (ik && dupCounts['i:' + ik] > 1))) return false;
+        }
         if (search) {
-          const hay = `${item.title} ${item.creator} ${item.sub} ${item.notes} ${item.location}`.toLowerCase();
+          const hay = `${item.title} ${item.creator} ${item.sub} ${item.notes} ${item.location} ${item.series || ''} ${item.loanedTo || ''}`.toLowerCase();
           if (!hay.includes(search)) return false;
         }
         return true;
@@ -2007,6 +2110,7 @@
                 <div class="p-3.5 flex-1 flex flex-col">
                   <h3 class="font-bold text-sm leading-snug line-clamp-2">${escapeHtml(item.title)}</h3>
                   <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">${escapeHtml(item.creator || '—')}${item.year ? ` • ${item.year}` : ''}</p>
+                  ${(item.series || item.volume) ? `<p class="text-[10px] font-semibold text-brand-600 dark:text-brand-400 mt-0.5 truncate">${escapeHtml(item.series || '')}${item.volume ? ` (${escapeHtml(item.volume)})` : ''}</p>` : ''}
                   <div class="mt-2.5 flex items-center justify-between gap-1">
                     <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${getStatusBadgeClass(item.status)} truncate">${escapeHtml(item.status)}</span>
                     ${renderStars(item.rating)}
@@ -2023,25 +2127,38 @@
             `;
           }).join('') + `</div>`;
       } else if (displayMode === 'shelf') {
+        // Group shelves by location when present
+        const groups = {};
+        filtered.forEach(item => {
+          const loc = (item.location || '').trim() || 'Étagère principale';
+          if (!groups[loc]) groups[loc] = [];
+          groups[loc].push(item);
+        });
         const shelfSize = window.innerWidth < 640 ? 6 : (window.innerWidth < 1024 ? 10 : 14);
-        const rows = [];
-        for (let i = 0; i < filtered.length; i += shelfSize) rows.push(filtered.slice(i, i + shelfSize));
-        container.innerHTML = `<div class="space-y-8 py-2">` + rows.map(row => `
+        const shelves = [];
+        Object.entries(groups).forEach(([loc, list]) => {
+          for (let i = 0; i < list.length; i += shelfSize) {
+            shelves.push({ label: loc, items: list.slice(i, i + shelfSize) });
+          }
+        });
+        container.innerHTML = `<div class="space-y-8 py-2">` + shelves.map(shelf => `
           <div>
             <div class="flex items-end gap-2 px-3 sm:px-5 overflow-x-auto pb-0">
-              ${row.map((item, idx) => {
+              ${shelf.items.map((item, idx) => {
                 const meta = getCategoryMeta(item.category);
                 const heights = ['h-44', 'h-48', 'h-52', 'h-46', 'h-50'];
                 const hClass = heights[(item.title.length + idx) % heights.length];
                 return `
-                  <button type="button" onclick="openItemModal('${item.id}')" title="${escapeHtml(item.title)}${item.creator ? ' — ' + escapeHtml(item.creator) : ''}" class="group relative ${hClass} w-10 sm:w-12 shrink-0 rounded-t-md bg-gradient-to-b ${meta.gradient} text-white book-spine flex items-center justify-between py-2.5 px-1 transition-transform duration-200 hover:-translate-y-3 hover:z-10 cursor-pointer overflow-hidden">
+                  <button type="button" onclick="openItemModal('${item.id}')" title="${escapeHtml(item.title)}${item.series ? ' — ' + escapeHtml(item.series) : ''}${item.volume ? ' (' + escapeHtml(item.volume) + ')' : ''}" class="group relative ${hClass} w-10 sm:w-12 shrink-0 rounded-t-md bg-gradient-to-b ${meta.gradient} text-white book-spine flex items-center justify-between py-2.5 px-1 transition-transform duration-200 hover:-translate-y-3 hover:z-10 cursor-pointer overflow-hidden">
                     <span class="text-[11px] font-bold tracking-tight leading-none truncate max-h-[75%]">${escapeHtml(item.title)}</span>
                     ${item.image ? `<span class="w-4 h-4 rounded-sm overflow-hidden shrink-0 border border-white/40"><img src="${escapeHtml(item.image)}" alt="" class="w-full h-full object-cover" onerror="this.remove()" /></span>` : `<span class="w-2 h-2 rounded-full bg-white/60 shrink-0"></span>`}
                   </button>
                 `;
               }).join('')}
             </div>
-            <div class="bookshelf-plank h-4 w-full rounded-md"></div>
+            <div class="bookshelf-plank h-5 w-full rounded-md flex items-center justify-center">
+              <span class="px-2.5 py-0.5 rounded-sm bg-amber-200/90 text-amber-950 text-[9px] font-extrabold uppercase tracking-wider shadow-sm border border-amber-400/70">${escapeHtml(shelf.label)}</span>
+            </div>
           </div>
         `).join('') + `</div>`;
       } else {
@@ -2111,6 +2228,10 @@
         document.getElementById('item-year').value = item.year || '';
         document.getElementById('item-status').value = item.status || 'Possédé';
         document.getElementById('item-condition').value = item.condition || 'Très bon';
+        document.getElementById('item-loaned-to').value = item.loanedTo || '';
+        document.getElementById('item-loaned-date').value = item.loanedDate || '';
+        document.getElementById('item-series').value = item.series || '';
+        document.getElementById('item-volume').value = item.volume || '';
         document.getElementById('item-purchase-price').value = item.purchasePrice ?? '';
         document.getElementById('item-price').value = item.price ?? '';
         document.getElementById('item-rating').value = item.rating || 0;
@@ -2129,6 +2250,7 @@
       updateLookupButtonLabel();
       updateCoverPreview();
       updateProfitHint();
+      toggleLoanFields();
       const modal = document.getElementById('item-modal');
       modal.classList.remove('hidden'); modal.classList.add('flex');
       if (window.lucide) lucide.createIcons();
@@ -2150,6 +2272,10 @@
         year: document.getElementById('item-year').value ? Number(document.getElementById('item-year').value) : '',
         status: document.getElementById('item-status').value,
         condition: document.getElementById('item-condition').value,
+        loanedTo: document.getElementById('item-loaned-to').value.trim(),
+        loanedDate: document.getElementById('item-loaned-date').value,
+        series: document.getElementById('item-series').value.trim(),
+        volume: document.getElementById('item-volume').value.trim(),
         purchasePrice: document.getElementById('item-purchase-price').value ? Number(document.getElementById('item-purchase-price').value) : 0,
         price: document.getElementById('item-price').value ? Number(document.getElementById('item-price').value) : 0,
         rating: Number(document.getElementById('item-rating').value) || 0,
@@ -2243,7 +2369,26 @@
       a.download = `macollection-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a); a.click(); a.remove();
       URL.revokeObjectURL(url);
+      localStorage.setItem(LAST_BACKUP_KEY, String(Date.now()));
       showToast('Sauvegarde JSON téléchargée !');
+    }
+
+    function exportCSV() {
+      const headers = ['Titre', 'Catégorie', 'Sous-catégorie', 'Auteur/Artiste', 'Série', 'Tome', 'Année', 'Statut', 'Prêté à', 'État', 'Prix d\'achat (€)', 'Valeur estimée (€)', 'Note', 'Emplacement', 'ISBN'];
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = items.map(i => [
+        i.title, i.category, i.sub, i.creator, i.series, i.volume, i.year,
+        i.status, i.loanedTo, i.condition, i.purchasePrice, i.price, i.rating, i.location, i.isbn
+      ].map(esc).join(';'));
+      const csv = '\uFEFF' + [headers.map(esc).join(';'), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `macollection-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Export CSV téléchargé !');
     }
 
     function triggerImport() { document.getElementById('import-file-input').click(); }
