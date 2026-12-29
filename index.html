@@ -1011,7 +1011,7 @@
           for (const doc of (data.docs || [])) {
             const coverUrl = doc.cover_i
               ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`
-              : (cleanIsbn ? `https://covers.openlibrary.org/b/isbn/${cleanIsbn}-L.jpg` : '');
+              : (cleanIsbn ? `https://covers.openlibrary.org/b/isbn/${cleanIsbn}-L.jpg?default=false` : '');
             candidates.push({
               source: 'openlibrary',
               externalId: doc.key || cleanIsbn,
@@ -1050,6 +1050,14 @@
           }
         }
       } catch (_) {}
+
+      // 3. Repli UPCitemdb si aucun résultat pour un ISBN (utile pour les BD/mangas FR)
+      if (!candidates.length && cleanIsbn) {
+        const upcFallback = await fetchGenericBarcodeCandidates(cleanIsbn);
+        if (upcFallback.length) {
+          candidates.push(...upcFallback);
+        }
+      }
 
       return candidates;
     }
@@ -1706,7 +1714,7 @@
           addedAt: Date.now() + i
         });
         added++;
-        await new Promise(r => setTimeout(r, 250));
+        await new Promise(r => setTimeout(r, 450));
       }
 
       persistItems();
