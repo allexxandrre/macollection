@@ -110,7 +110,8 @@
       <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center text-white shadow-sm">
           <i data-lucide="layers" class="w-4 h-4"></i>
-        </div>
+    <input type="file" id="import-file-input" accept="application/json,.json,text/csv,.csv" class="hidden" onchange="importData(event)" />
+  </div>
         <div>
           <h1 class="font-bold text-base tracking-tight leading-none">MaCollection</h1>
           <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Livres • Jeux • CD • Vinyles • DVD</p>
@@ -215,61 +216,71 @@
 
           <!-- Search & Filter Toolbar -->
           <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
-            <div class="flex flex-col md:flex-row gap-3">
+            <div class="flex items-center gap-2">
               <div class="relative flex-1">
                 <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
                 <input type="text" id="search-input" oninput="renderCollectionView()" placeholder="Rechercher par titre, auteur/artiste, plateforme ou notes..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition" />
               </div>
 
-              <div id="status-filter-wrapper" class="md:w-44">
-                <select id="filter-status" onchange="renderCollectionView()" class="w-full py-2.5 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40">
-                  <option value="all">Tous les statuts</option>
-                  <option value="Possédé">Possédé</option>
-                  <option value="En cours">En cours</option>
-                  <option value="Terminé">Terminé</option>
-                  <option value="Prêté">Prêté</option>
-                  <option value="À vendre">À vendre</option>
-                </select>
-              </div>
+              <button type="button" onclick="toggleMobileFilters()" class="md:hidden inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold shrink-0" aria-label="Afficher ou masquer les filtres">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                <span>Filtres</span>
+                <span id="mobile-filter-badge" class="hidden px-1.5 py-0.5 rounded-full bg-brand-600 text-white text-[10px] leading-none">0</span>
+              </button>
 
-              <div class="md:w-48">
-                <select id="sort-select" onchange="renderCollectionView()" class="w-full py-2.5 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40">
-                  <option value="newest">Plus récents d'abord</option>
-                  <option value="title_asc">Titre (A → Z)</option>
-                  <option value="title_desc">Titre (Z → A)</option>
-                  <option value="rating_desc">Meilleure note</option>
-                  <option value="price_desc">Valeur décroissante</option>
-                  <option value="year_desc">Année récente</option>
-                </select>
-              </div>
-
-              <div class="flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-1 self-start">
-                <button onclick="setDisplayMode('grid')" id="btn-mode-grid" class="p-2 rounded-lg transition" title="Vue Grille">
+              <div class="flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-1 shrink-0">
+                <button onclick="setDisplayMode('grid')" id="btn-mode-grid" class="p-2 rounded-lg transition" title="Vue Grille" aria-label="Vue Grille">
                   <i data-lucide="layout-grid" class="w-4 h-4"></i>
                 </button>
-                <button onclick="setDisplayMode('list')" id="btn-mode-list" class="p-2 rounded-lg transition" title="Vue Liste">
+                <button onclick="setDisplayMode('list')" id="btn-mode-list" class="p-2 rounded-lg transition" title="Vue Liste" aria-label="Vue Liste">
                   <i data-lucide="list" class="w-4 h-4"></i>
                 </button>
-                <button onclick="setDisplayMode('shelf')" id="btn-mode-shelf" class="p-2 rounded-lg transition" title="Vue Bibliothèque">
+                <button onclick="setDisplayMode('shelf')" id="btn-mode-shelf" class="p-2 rounded-lg transition" title="Vue Bibliothèque" aria-label="Vue Bibliothèque">
                   <i data-lucide="library-big" class="w-4 h-4"></i>
                 </button>
               </div>
             </div>
 
-            <!-- Category Pills -->
-            <div class="flex flex-wrap items-center gap-2 pt-1">
-              <button onclick="setCategoryFilter('all')" data-cat="all" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition">Tous</button>
-              <button onclick="setCategoryFilter('Livre')" data-cat="Livre" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5"><i data-lucide="book-open" class="w-3.5 h-3.5"></i> Livres</button>
-              <button onclick="setCategoryFilter('Jeu vidéo')" data-cat="Jeu vidéo" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5"><i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i> Jeux vidéo</button>
-              <button onclick="setCategoryFilter('CD')" data-cat="CD" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5"><i data-lucide="disc-3" class="w-3.5 h-3.5"></i> CD</button>
-              <button onclick="setCategoryFilter('Vinyle')" data-cat="Vinyle" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5"><i data-lucide="disc" class="w-3.5 h-3.5"></i> Vinyles</button>
-              <button onclick="setCategoryFilter('DVD')" data-cat="DVD" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5"><i data-lucide="clapperboard" class="w-3.5 h-3.5"></i> DVD</button>
-              <button onclick="setCategoryFilter('LEGO')" data-cat="LEGO" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5"><i data-lucide="blocks" class="w-3.5 h-3.5"></i> LEGO</button>
-              <button onclick="setCategoryFilter('Objet de collection')" data-cat="Objet de collection" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5"><i data-lucide="gem" class="w-3.5 h-3.5"></i> Objets de collection</button>
-              <button onclick="toggleDuplicatesFilter()" id="btn-filter-duplicates" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-100 dark:hover:bg-amber-900/30" title="Afficher uniquement les doublons (même titre ou ISBN)">
-                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Doublons
-              </button>
-              <span id="results-count" class="ml-auto text-xs text-slate-500 dark:text-slate-400 font-medium">0 résultat</span>
+            <div id="collapsible-filters" class="hidden md:block space-y-3 pt-1">
+              <div class="flex flex-col md:flex-row gap-3">
+                <div id="status-filter-wrapper" class="md:w-44">
+                  <select id="filter-status" onchange="renderCollectionView()" class="w-full py-2.5 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                    <option value="all">Tous les statuts</option>
+                    <option value="Possédé">Possédé</option>
+                    <option value="En cours">En cours</option>
+                    <option value="Terminé">Terminé</option>
+                    <option value="Prêté">Prêté</option>
+                    <option value="À vendre">À vendre</option>
+                  </select>
+                </div>
+
+                <div class="md:w-48">
+                  <select id="sort-select" onchange="renderCollectionView()" class="w-full py-2.5 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                    <option value="newest">Plus récents d'abord</option>
+                    <option value="title_asc">Titre (A → Z)</option>
+                    <option value="title_desc">Titre (Z → A)</option>
+                    <option value="rating_desc">Meilleure note</option>
+                    <option value="price_desc">Valeur décroissante</option>
+                    <option value="year_desc">Année récente</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Category Pills -->
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button onclick="setCategoryFilter('all')" data-cat="all" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition">Tous</button>
+                <button onclick="setCategoryFilter('Livre')" data-cat="Livre" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5"><i data-lucide="book-open" class="w-3.5 h-3.5"></i> Livres</button>
+                <button onclick="setCategoryFilter('Jeu vidéo')" data-cat="Jeu vidéo" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5"><i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i> Jeux vidéo</button>
+                <button onclick="setCategoryFilter('CD')" data-cat="CD" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5"><i data-lucide="disc-3" class="w-3.5 h-3.5"></i> CD</button>
+                <button onclick="setCategoryFilter('Vinyle')" data-cat="Vinyle" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5"><i data-lucide="disc" class="w-3.5 h-3.5"></i> Vinyles</button>
+                <button onclick="setCategoryFilter('DVD')" data-cat="DVD" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5"><i data-lucide="clapperboard" class="w-3.5 h-3.5"></i> DVD</button>
+                <button onclick="setCategoryFilter('LEGO')" data-cat="LEGO" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5"><i data-lucide="blocks" class="w-3.5 h-3.5"></i> LEGO</button>
+                <button onclick="setCategoryFilter('Objet de collection')" data-cat="Objet de collection" class="cat-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5"><i data-lucide="gem" class="w-3.5 h-3.5"></i> Objets de collection</button>
+                <button onclick="toggleDuplicatesFilter()" id="btn-filter-duplicates" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-100 dark:hover:bg-amber-900/30" title="Afficher uniquement les doublons (même titre ou ISBN)">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Doublons
+                </button>
+                <span id="results-count" class="ml-auto text-xs text-slate-500 dark:text-slate-400 font-medium">0 résultat</span>
+              </div>
             </div>
           </div>
 
@@ -292,7 +303,7 @@
                 <i data-lucide="download" class="w-4 h-4 text-brand-500"></i> Exporter JSON
               </button>
               <button onclick="triggerImport()" class="flex items-center gap-2 py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium transition shadow-sm">
-                <i data-lucide="upload" class="w-4 h-4 text-emerald-500"></i> Importer JSON
+                <i data-lucide="upload" class="w-4 h-4 text-emerald-500"></i> Importer JSON / CSV
               </button>
             </div>
           </div>
@@ -362,8 +373,29 @@
             <i data-lucide="upload" class="w-3.5 h-3.5"></i><span>Importer</span>
           </button>
         </div>
+        <div class="text-center pt-1">
+          <span class="text-[11px] font-medium text-slate-400 dark:text-slate-500" id="sidebar-version-label">MaCollection v1.4.0</span>
+        </div>
       </div>
     </aside>
+
+    <!-- MOBILE QUICK-ADD MENU -->
+    <div id="mobile-quick-menu" class="lg:hidden hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[2px]" onclick="closeMobileQuickMenu()">
+      <div class="fixed bottom-24 left-1/2 -translate-x-1/2 w-64 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-2 space-y-1 fade-in" onclick="event.stopPropagation()">
+        <button type="button" onclick="closeMobileQuickMenu(); openItemModal(null, currentView === 'wishlist')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-semibold text-left transition">
+          <span class="w-8 h-8 rounded-lg bg-brand-100 dark:bg-brand-900/40 text-brand-600 dark:text-brand-400 flex items-center justify-center"><i data-lucide="plus" class="w-4 h-4"></i></span>
+          <span>Ajouter un article</span>
+        </button>
+        <button type="button" onclick="closeMobileQuickMenu(); openItemModal(null, currentView === 'wishlist'); setTimeout(openBarcodeScanner, 150);" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-semibold text-left transition">
+          <span class="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><i data-lucide="scan-barcode" class="w-4 h-4"></i></span>
+          <span>Scanner un code-barres</span>
+        </button>
+        <button type="button" onclick="closeMobileQuickMenu(); openBulkAddModal()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-semibold text-left transition">
+          <span class="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center"><i data-lucide="list-plus" class="w-4 h-4"></i></span>
+          <span>Ajout multiple</span>
+        </button>
+      </div>
+    </div>
 
     <!-- MOBILE BOTTOM NAV BAR -->
     <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 pb-1 pt-1.5 flex items-center justify-around shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
@@ -373,7 +405,7 @@
       <button onclick="switchView('collection')" data-nav-mobile="collection" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-semibold">
         <i data-lucide="library" class="w-5 h-5"></i><span>Collection</span>
       </button>
-      <button onclick="openItemModal(null, currentView === 'wishlist')" class="-mt-6 w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-600/35 flex items-center justify-center active:scale-95 transition" title="Ajouter un article">
+      <button onclick="toggleMobileQuickMenu()" class="-mt-6 w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-600/35 flex items-center justify-center active:scale-95 transition" title="Actions rapides" aria-label="Ouvrir le menu d'ajout rapide">
         <i data-lucide="plus" class="w-7 h-7"></i>
       </button>
       <button onclick="switchView('wishlist')" data-nav-mobile="wishlist" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-semibold">
@@ -602,13 +634,20 @@
           <i data-lucide="sliders-horizontal" class="w-5 h-5 text-brand-500"></i>
           <h3 class="text-lg font-bold">Paramètres & Thèmes</h3>
         </div>
-        <button type="button" onclick="closeSettingsModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <button type="button" onclick="closeSettingsModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition" aria-label="Fermer">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
+      <div class="px-6 pt-4">
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">
+          <button type="button" onclick="switchSettingsTab('appearance')" data-stab="appearance" class="settings-tab-btn py-2 rounded-lg transition">Apparence</button>
+          <button type="button" onclick="switchSettingsTab('data')" data-stab="data" class="settings-tab-btn py-2 rounded-lg transition">Données</button>
+          <button type="button" onclick="switchSettingsTab('advanced')" data-stab="advanced" class="settings-tab-btn py-2 rounded-lg transition">Avancé</button>
+        </div>
+      </div>
       <form onsubmit="saveSettings(event)" class="p-6 space-y-5">
-        <!-- Apparence -->
-        <div class="space-y-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+        <!-- TAB: APPEARANCE -->
+        <div id="settings-tab-appearance" class="settings-tab-panel space-y-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
           <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Apparence</h4>
           <div class="flex items-center justify-between">
             <span class="text-sm font-semibold">Mode sombre</span>
@@ -645,8 +684,32 @@
           </label>
         </div>
 
-        <!-- API & Sync -->
-        <div class="space-y-3">
+        <!-- TAB: DATA & BACKUP -->
+        <div id="settings-tab-data" class="settings-tab-panel hidden space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" onclick="exportData()" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold transition">
+              <i data-lucide="download" class="w-4 h-4 text-brand-500"></i> Exporter JSON
+            </button>
+            <button type="button" onclick="exportCSV()" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-sky-500"></i> Exporter CSV
+            </button>
+            <button type="button" onclick="triggerImport()" class="sm:col-span-2 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold transition">
+              <i data-lucide="upload" class="w-4 h-4 text-emerald-500"></i> Importer une sauvegarde JSON
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-3 items-end pt-2">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">TTL cache (jours)</label>
+              <input type="number" id="setting-cache-ttl" min="1" max="365" value="30" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+            </div>
+            <button type="button" onclick="clearCoverCache()" class="py-2.5 px-3 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/30 text-xs font-semibold transition">
+              Vider cache (<span id="cache-entries-count">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB: ADVANCED & UPDATE -->
+        <div id="settings-tab-advanced" class="settings-tab-panel hidden space-y-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">URL Backend PocketBase (optionnel)</label>
             <input type="url" id="setting-pb-url" placeholder="http://localhost:8090" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
@@ -662,24 +725,13 @@
             <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Clé API RAWG (jeux vidéo, optionnel)</label>
             <input type="password" id="setting-rawg-key" placeholder="Clé RAWG.io" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
           </div>
-          <div class="grid grid-cols-2 gap-3 items-end">
+          <div class="p-3.5 rounded-xl bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 flex items-center justify-between gap-3">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">TTL cache (jours)</label>
-              <input type="number" id="setting-cache-ttl" min="1" max="365" value="30" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+              <p class="text-xs font-bold text-brand-900 dark:text-brand-200">Version installée : <span id="settings-version-badge">v1.4.0</span></p>
+              <p class="text-[11px] text-brand-700 dark:text-brand-300">Force le rechargement de la dernière version.</p>
             </div>
-            <button type="button" onclick="clearCoverCache()" class="py-2.5 px-3 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/30 text-xs font-semibold transition">
-              Vider cache (<span id="cache-entries-count">0</span>)
-            </button>
+            <button type="button" onclick="checkAppUpdate()" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shrink-0 transition">Mettre à jour</button>
           </div>
-        </div>
-
-        <!-- Mise à jour PWA -->
-        <div class="p-3.5 rounded-xl bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 flex items-center justify-between gap-3">
-          <div>
-            <p class="text-xs font-bold text-brand-900 dark:text-brand-200">Mise à jour de l'application</p>
-            <p class="text-[11px] text-brand-700 dark:text-brand-300">Force le rechargement de la dernière version.</p>
-          </div>
-          <button type="button" onclick="checkAppUpdate()" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shrink-0 transition">Mettre à jour</button>
         </div>
 
         <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
@@ -826,10 +878,18 @@
     <span id="toast-message">Action effectuée</span>
   </div>
 
+  <!-- PWA UPDATE BANNER -->
+  <div id="update-banner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[70] flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-brand-600 text-white shadow-2xl text-xs font-semibold fade-in">
+    <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
+    <span>Nouvelle version disponible !</span>
+    <button type="button" onclick="checkAppUpdate()" class="px-3 py-1 rounded-xl bg-white text-brand-700 font-bold hover:bg-brand-50 transition">Mettre à jour</button>
+  </div>
+
   <script>
     // =========================================================================
     // CONSTANTS & PALETTES
     // =========================================================================
+    const APP_VERSION = 'v1.4.0';
     const STORAGE_KEY = 'ma_collection_app_v1';
     const THEME_KEY = 'ma_collection_theme';
     const CACHE_KEY = 'macollection_cover_cache_v1';
@@ -1472,10 +1532,40 @@
       document.getElementById('setting-cache-ttl').value = settings.cacheTtlDays || 30;
       document.getElementById('setting-animations').checked = settings.animationsEnabled !== false;
       document.getElementById('cache-entries-count').textContent = Object.keys(coverCache).length;
+      const vb = document.getElementById('settings-version-badge');
+      if (vb) vb.textContent = APP_VERSION;
       applyPalette(settings.accentPalette || 'indigo');
+      switchSettingsTab('appearance');
       const m = document.getElementById('settings-modal');
       m.classList.remove('hidden'); m.classList.add('flex');
       if (window.lucide) lucide.createIcons();
+    }
+
+    function switchSettingsTab(tab) {
+      document.querySelectorAll('.settings-tab-panel').forEach(p => p.classList.add('hidden'));
+      const activePanel = document.getElementById(`settings-tab-${tab}`);
+      if (activePanel) activePanel.classList.remove('hidden');
+      document.querySelectorAll('.settings-tab-btn').forEach(btn => {
+        const isActive = btn.dataset.stab === tab;
+        btn.className = isActive
+          ? 'settings-tab-btn py-2 rounded-lg transition bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-400 shadow-sm'
+          : 'settings-tab-btn py-2 rounded-lg transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+      });
+    }
+
+    function toggleMobileQuickMenu() {
+      const m = document.getElementById('mobile-quick-menu');
+      if (m) m.classList.toggle('hidden');
+    }
+
+    function closeMobileQuickMenu() {
+      const m = document.getElementById('mobile-quick-menu');
+      if (m) m.classList.add('hidden');
+    }
+
+    function toggleMobileFilters() {
+      const el = document.getElementById('collapsible-filters');
+      if (el) el.classList.toggle('hidden');
     }
 
     function closeSettingsModal() {
@@ -2043,6 +2133,15 @@
           : 'px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-100 dark:hover:bg-amber-900/30';
       }
 
+      const activeFilterCount = (currentCategoryFilter !== 'all' ? 1 : 0)
+        + (!isWish && statusFilter !== 'all' ? 1 : 0)
+        + (showDuplicatesOnly ? 1 : 0);
+      const mfBadge = document.getElementById('mobile-filter-badge');
+      if (mfBadge) {
+        mfBadge.textContent = activeFilterCount;
+        mfBadge.classList.toggle('hidden', activeFilterCount === 0);
+      }
+
       // Compute duplicate keys (title or ISBN)
       const dupCounts = {};
       if (showDuplicatesOnly) {
@@ -2382,11 +2481,11 @@
     }
 
     function exportCSV() {
-      const headers = ['Titre', 'Catégorie', 'Sous-catégorie', 'Auteur/Artiste', 'Série', 'Tome', 'Année', 'Statut', 'Prêté à', 'État', 'Prix d\'achat (€)', 'Valeur estimée (€)', 'Note', 'Emplacement', 'ISBN'];
+      const headers = ['Titre', 'Catégorie', 'Sous-catégorie', 'Auteur/Artiste', 'Série', 'Tome', 'Année', 'Statut', 'Prêté à', 'Date du prêt', 'État', 'Prix d\'achat (€)', 'Valeur estimée (€)', 'Note', 'Emplacement', 'ISBN', 'Image URL', 'Notes'];
       const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const rows = items.map(i => [
         i.title, i.category, i.sub, i.creator, i.series, i.volume, i.year,
-        i.status, i.loanedTo, i.condition, i.purchasePrice, i.price, i.rating, i.location, i.isbn
+        i.status, i.loanedTo, i.loanedDate, i.condition, i.purchasePrice, i.price, i.rating, i.location, i.isbn, i.image, i.notes
       ].map(esc).join(';'));
       const csv = '\uFEFF' + [headers.map(esc).join(';'), ...rows].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -2396,7 +2495,113 @@
       a.download = `macollection-${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(a); a.click(); a.remove();
       URL.revokeObjectURL(url);
-      showToast('Export CSV téléchargé !');
+      localStorage.setItem(LAST_BACKUP_KEY, String(Date.now()));
+      showToast('Export CSV (Excel / Sheets) téléchargé !');
+    }
+
+    function parseCSVLine(line, delimiter) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') { current += '"'; i++; }
+          else inQuotes = !inQuotes;
+        } else if (ch === delimiter && !inQuotes) {
+          result.push(current); current = '';
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current);
+      return result.map(v => v.trim());
+    }
+
+    function importCSVText(text) {
+      const clean = text.replace(/^\uFEFF/, '');
+      const lines = clean.split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (lines.length < 2) throw new Error('CSV vide');
+      const delimiter = lines[0].includes(';') ? ';' : ',';
+      const headers = parseCSVLine(lines[0], delimiter).map(h => h.toLowerCase());
+      const idx = (names) => headers.findIndex(h => names.some(n => h.includes(n)));
+
+      const map = {
+        title: idx(['titre', 'title']),
+        category: idx(['catégorie', 'categorie', 'category']),
+        sub: idx(['sous-cat', 'format', 'plateforme']),
+        creator: idx(['auteur', 'artiste', 'creator', 'marque']),
+        series: idx(['série', 'serie', 'gamme']),
+        volume: idx(['tome', 'volume', 'progression']),
+        year: idx(['année', 'annee', 'year']),
+        status: idx(['statut', 'status']),
+        loanedTo: idx(['prêté à', 'prete a', 'loaned']),
+        loanedDate: idx(['date du prêt', 'date du pret']),
+        condition: idx(['état', 'etat', 'condition']),
+        purchasePrice: idx(['achat', 'purchase']),
+        price: idx(['valeur', 'estimée', 'estimee', 'price']),
+        rating: idx(['note', 'rating']),
+        location: idx(['emplacement', 'location']),
+        isbn: idx(['isbn', 'code-barres', 'ean']),
+        image: idx(['image', 'url', 'couverture']),
+        notes: idx(['notes'])
+      };
+
+      const imported = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = parseCSVLine(lines[i], delimiter);
+        const get = (k) => (map[k] >= 0 ? (cols[map[k]] || '') : '');
+        const title = get('title') || get('isbn');
+        if (!title) continue;
+        imported.push({
+          id: 'item-' + Date.now() + '-' + i + '-' + Math.random().toString(36).slice(2, 6),
+          title,
+          category: get('category') || 'Livre',
+          sub: get('sub'),
+          creator: get('creator'),
+          series: get('series'),
+          volume: get('volume'),
+          year: get('year') ? Number(get('year')) : '',
+          status: get('status') || 'Possédé',
+          loanedTo: get('loanedTo'),
+          loanedDate: get('loanedDate'),
+          condition: get('condition') || 'Très bon',
+          purchasePrice: get('purchasePrice') ? Number(get('purchasePrice').replace(',', '.')) || 0 : 0,
+          price: get('price') ? Number(get('price').replace(',', '.')) || 0 : 0,
+          rating: get('rating') ? Number(get('rating')) || 0 : 0,
+          location: get('location'),
+          isbn: get('isbn'),
+          image: get('image'),
+          notes: get('notes'),
+          addedAt: Date.now() - i
+        });
+      }
+      return imported;
+    }
+
+    function triggerImport() { document.getElementById('import-file-input').click(); }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const content = String(e.target.result || '');
+          const isCsv = file.name.toLowerCase().endsWith('.csv') || file.type === 'text/csv';
+          const parsed = isCsv ? importCSVText(content) : JSON.parse(content);
+          if (!Array.isArray(parsed)) throw new Error('Format invalide');
+          items = parsed;
+          persistItems();
+          showToast(`${items.length} article(s) importé(s) (${isCsv ? 'CSV' : 'JSON'}) !`);
+          switchView(currentView);
+        } catch (_) {
+          showToast('Erreur : fichier JSON ou CSV invalide.');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
     }
 
     function triggerImport() { document.getElementById('import-file-input').click(); }
@@ -2424,9 +2629,34 @@
 
     window.addEventListener('DOMContentLoaded', init);
 
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeMobileQuickMenu();
+        closeItemModal();
+        closeSettingsModal();
+        closeBulkAddModal();
+        closeBatchModal();
+        closeBarcodeScanner();
+      }
+    });
+
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js').then(reg => {
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                const banner = document.getElementById('update-banner');
+                if (banner) {
+                  banner.classList.remove('hidden');
+                  if (window.lucide) lucide.createIcons();
+                }
+              }
+            });
+          });
+        }).catch(() => {});
       });
     }
   </script>
